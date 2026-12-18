@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dev.log
+*.local
+.env
+.env.*
+.DS_Store
+.vite/
+coverage/
