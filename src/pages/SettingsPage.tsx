@@ -1,0 +1,149 @@
+import { useState } from 'react'
+import { Download, Trash2, Check, Loader2 } from 'lucide-react'
+import { db, exportBackupJSON, setSetting } from '../db/db'
+import { testConnection } from '../services/llm'
+import { download } from '../services/export'
+import { useSettings } from '../store/SettingsContext'
+
+const FONT_SCALES = [
+  { label: '小', value: 0.9 },
+  { label: '标准', value: 1 },
+  { label: '大', value: 1.15 },
+  { label: '特大', value: 1.3 },
+]
+
+const PRESETS = [
+  { label: 'DeepSeek', baseURL: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
+  { label: 'OpenAI', baseURL: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
+  { label: 'Moonshot', baseURL: 'https://api.moonshot.cn/v1', model: 'moonshot-v1-8k' },
+]
+
+/** 设置页：API Key、模型、生成档位、字号、数据备份导出 */
+export function SettingsPage() {
+  const { llm, fontScale, reload } = useSettings()
+  const [baseURL, setBaseURL] = useState(llm?.baseURL ?? 'https://api.deepseek.com/v1')
+  const [apiKey, setApiKey] = useState(llm?.apiKey ?? '')
+  const [model, setModel] = useState(llm?.model ?? 'deepseek-chat')
+  const [tier, setTier] = useState<'fast' | 'standard'>(llm?.tier ?? 'fast')
+  const [saving, setSaving] = useState(false)
+  const [testing, setTesting] = useState<'idle' | 'ok' | 'fail' | 'loading'>('idle')
+  const [testMsg, setTestMsg] = useState('')
+
+  const save = async () => {
+    setSaving(true)
+    await db.settings.put({
+      key: 'llm', value: JSON.stringify({ baseURL: baseURL.trim(), apiKey: apiKey.trim(), model: model.trim(), tier }),
+    })
+    await reload()
+    setSaving(false)
+  }
+
+  const test = async () => {
+    setTesting('loading'); setTestMsg('')
+    try {
+      await testConnection({ baseURL: baseURL.trim(), apiKey: apiKey.trim(), model: model.trim(), tier })
+      setTesting('ok')
+    } catch (e) {
+      setTesting('fail')
+      setTestMsg(e instanceof Error ? e.message : String(e))
+    }
+  }
+
+  const backup = async () => {
+    const json = await exportBackupJSON()
+    download(`exampack-backup-${new Date().toISOString().slice(0, 10)}.json`, json, 'application/json')
+    alert('备份已导出。注意：备份包含你的 API Key 和全部笔记卡片，请私密保存，不要上传到公共位置。')
+  }
+
+  const clearAll = async () => {
+    if (!confirm('清空全部课程、卡片和复习记录？（设置保留）此操作不可恢复，建议先导出备份。')) return
+    await db.transaction('rw', [db.courses, db.materials, db.parse_jobs, db.cards, db.quiz_sessions, db.quiz_items, db.review_logs], async () => {
+      await Promise.all([
+        db.courses.clear(), db.materials.clear(), db.parse_jobs.clear(), db.cards.clear(),
+        db.quiz_sessions.clear(), db.quiz_items.clear(), db.review_logs.clear(),
+      ])
+    })
+    alert('已清空。')
+  }
+
+  return (
+    <div className="mx-auto max-w-2xl px-8 py-8">
+      <header className="mb-8">
+        <h1 className="text-xl font-semibold text-ink">设置</h1>
+        <p className="mt-0.5 text-sm text-sub">AI 配置只存在本机浏览器（IndexedDB），桌面版将改用系统加密存储</p>
+      </header>
+
+      <section className="card-surface mb-4 space-y-4">
+        <h2 className="text-base font-medium">AI 模型（OpenAI 兼容接口）</h2>
+        <div className="flex gap-2">
+          {PRESETS.map(p => (
+            <button key={p.label} onClick={() => { setBaseURL(p.baseURL); setModel(p.model) }}
+              className="rounded-card border border-line px-3 py-1.5 text-sm text-sub hover:border-primary hover:text-primary">
+              {p.label}
+            </button>
+          ))}
+        </div>
+        <div>
+          <label className="mb-1 block text-sm text-sub">API 地址（Base URL）</label>
+          <input className="input-base" value={baseURL} onChange={e => setBaseURL(e.target.value)} placeholder="https://api.deepseek.com/v1" />
+        </div>
+        <div>
+          <label className="mb-1 block text-sm text-sub">API Key</label>
+          <input className="input-base" type="password" value={apiKey} onChange={e => setApiKey(e.target.value)} placeholder="sk-…" />
+        </div>
+        <div>
+          <label className="mb-1 block text-sm text-sub">模型名称</label>
+          <input className="input-base" value={model} onChange={e => setModel(e.target.value)} />
+        </div>
+        <div>
+          <label className="mb-1 block text-sm text-sub">生成档位</label>
+          <div className="flex gap-2">
+            {(['fast', 'standard'] as const).map(t => (
+              <button key={t} onClick={() => setTier(t)}
+                className={`rounded-card border px-4 py-2 text-sm ${tier === t ? 'border-primary bg-primary-soft font-medium text-primary' : 'border-line text-sub'}`}>
+                {t === 'fast' ? '快速（每批最多 6 张）' : '标准（每批最多 10 张）'}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          <button className="btn-primary" disabled={saving || !apiKey.trim() || !baseURL.trim()} onClick={() => void save()}>
+            {saving ? '保存中…' : '保存配置'}
+          </button>
+          <button className="btn-secondary" disabled={testing === 'loading' || !apiKey.trim()} onClick={() => void test()}>
+            {testing === 'loading' ? '测试中…' : '测试连接'}
+          </button>
+          {testing === 'ok' && <span className="flex items-center gap-1 text-sm text-primary"><Check size={15} /> 连接正常</span>}
+          {testing === 'fail' && <span className="text-sm text-danger" title={testMsg}>连接失败（悬停查看原因）</span>}
+        </div>
+      </section>
+
+      <section className="card-surface mb-4 space-y-3">
+        <h2 className="text-base font-medium">字号</h2>
+        <div className="flex gap-2">
+          {FONT_SCALES.map(f => (
+            <button key={f.value} onClick={() => { void setSetting('font_scale', String(f.value)); void reload() }}
+              className={`rounded-card border px-4 py-2 text-sm ${fontScale === f.value ? 'border-primary bg-primary-soft font-medium text-primary' : 'border-line text-sub'}`}>
+              {f.label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="card-surface space-y-4">
+        <h2 className="text-base font-medium">数据</h2>
+        <div className="flex flex-wrap gap-3">
+          <button className="btn-secondary" onClick={() => void backup()}>
+            <Download size={15} strokeWidth={1.8} /> 导出备份（JSON）
+          </button>
+          <button className="btn-ghost text-danger" onClick={() => void clearAll()}>
+            <Trash2 size={15} strokeWidth={1.8} /> 清空全部数据
+          </button>
+        </div>
+        <p className="text-xs text-sub">
+          数据全部存于本机浏览器 IndexedDB（数据库名 exampack）。换浏览器或清缓存前请先导出备份。
+        </p>
+      </section>
+    </div>
+  )
+}
