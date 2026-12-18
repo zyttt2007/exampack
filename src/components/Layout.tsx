@@ -1,0 +1,129 @@
+import { useEffect, useState } from 'react'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { BookOpenCheck, Flame, GraduationCap, Search, Settings, Database } from 'lucide-react'
+import { db } from '../db/db'
+import { seedDemoData } from '../db/seed'
+import type { Course } from '../types'
+import { useSettings } from '../store/SettingsContext'
+
+function NavItem({ to, icon, label, badge, dot, end }: {
+  to: string; icon: React.ReactNode; label: string; badge?: number; dot?: boolean; end?: boolean
+}) {
+  return (
+    <NavLink
+      to={to}
+      end={end}
+      className={({ isActive }) =>
+        `flex items-center gap-3 rounded-card px-3 py-2 text-sm transition-colors ${
+          isActive ? 'bg-primary-soft font-medium text-primary' : 'text-ink hover:bg-primary-soft'
+        }`
+      }
+    >
+      {icon}
+      <span className="flex-1">{label}</span>
+      {badge !== undefined && badge > 0 && (
+        <span className="rounded-full bg-danger px-2 py-0.5 text-xs text-white">{badge}</span>
+      )}
+      {dot && <span className="h-2 w-2 rounded-full bg-danger" title="尚未配置 AI" />}
+    </NavLink>
+  )
+}
+
+export function Layout() {
+  const [courses, setCourses] = useState<Course[]>([])
+  const [weakCount, setWeakCount] = useState(0)
+  const [keyword, setKeyword] = useState('')
+  const navigate = useNavigate()
+  const { llm } = useSettings()
+
+  const refresh = () => {
+    db.courses.orderBy('created_at').reverse().toArray().then(setCourses)
+    db.cards.filter(c => c.mastery !== null && c.mastery < 60).count().then(setWeakCount)
+  }
+
+  useEffect(() => { refresh() }, [])
+
+  // Ctrl+K 全局搜索
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        document.getElementById('global-search')?.focus()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const onSearch = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (keyword.trim()) navigate(`/search?q=${encodeURIComponent(keyword.trim())}`)
+  }
+
+  const loadDemo = async () => {
+    const existing = await db.courses.count()
+    if (existing > 0 && !confirm('已存在课程数据，仍要载入示例数据吗？（会追加）')) return
+    await seedDemoData()
+    refresh()
+  }
+
+  return (
+    <div className="flex h-screen overflow-hidden">
+      <aside className="flex w-60 shrink-0 flex-col border-r border-line bg-white">
+        <Link to="/" className="flex items-center gap-3 px-6 pb-4 pt-6">
+          <span className="flex h-10 w-10 items-center justify-center rounded-card bg-primary text-white">
+            <BookOpenCheck size={20} strokeWidth={1.8} />
+          </span>
+          <span>
+            <span className="block text-base font-semibold text-ink">ExamPack</span>
+            <span className="block text-xs text-sub">考前复习包</span>
+          </span>
+        </Link>
+
+        <div className="px-4 pb-2">
+          <form onSubmit={onSearch} className="relative">
+            <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sub" />
+            <input
+              id="global-search"
+              value={keyword}
+              onChange={e => setKeyword(e.target.value)}
+              placeholder="搜索卡片 Ctrl+K"
+              className="w-full rounded-card border border-line bg-bg py-1.5 pl-9 pr-3 text-sm outline-none focus:border-primary"
+            />
+          </form>
+        </div>
+
+        <nav className="mt-2 space-y-1 px-4">
+          <NavItem to="/" icon={<GraduationCap size={17} strokeWidth={1.8} />} label="课程库" end />
+          <NavItem to="/weak" icon={<Flame size={17} strokeWidth={1.8} />} label="薄弱队列" badge={weakCount || undefined} />
+          <NavItem to="/settings" icon={<Settings size={17} strokeWidth={1.8} />} label="设置" dot={!llm} />
+        </nav>
+
+        <div className="mt-6 px-6 pb-1 text-xs font-medium tracking-wide text-sub">我的课程</div>
+        <div className="flex-1 space-y-1 overflow-y-auto px-4 py-1">
+          {courses.map(c => (
+            <Link
+              key={c.id}
+              to={`/course/${c.id}`}
+              className="flex items-center gap-2.5 rounded-card px-3 py-2 text-sm text-ink transition-colors hover:bg-primary-soft"
+            >
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: c.color }} />
+              <span className="truncate">{c.name}</span>
+            </Link>
+          ))}
+        </div>
+
+        <div className="border-t border-line p-4">
+          <button onClick={loadDemo} className="btn-ghost w-full justify-center text-xs">
+            <Database size={14} strokeWidth={1.8} />
+            载入示例数据
+          </button>
+        </div>
+      </aside>
+
+      <main className="flex-1 overflow-y-auto bg-bg">
+        <Outlet />
+      </main>
+    </div>
+  )
+}
