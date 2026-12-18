@@ -1,0 +1,56 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-scale: 1;
+}
+
+html {
+  background: #faf9f6;
+}
+
+body {
+  font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Hiragino Sans GB', sans-serif;
+  font-size: calc(15px * var(--font-scale));
+  line-height: 1.7;
+  color: #2b2b28;
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center gap-2 rounded-card bg-primary px-4 py-2 text-sm text-white transition-colors hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center gap-2 rounded-card border border-primary/40 bg-white px-4 py-2 text-sm text-primary transition-colors hover:bg-primary-soft disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center gap-2 rounded-card px-4 py-2 text-sm text-sub transition-colors hover:bg-primary-soft hover:text-primary;
+  }
+  .card-surface {
+    @apply rounded-card border border-line bg-white p-6;
+  }
+  .input-base {
+    @apply w-full rounded-card border border-line bg-white px-4 py-2 text-base text-ink outline-none transition-colors focus:border-primary;
+  }
+  .tag {
+    @apply inline-flex items-center rounded-full px-3 py-0.5 text-xs;
+  }
+}
+
+::selection {
+  background: #eaf1ed;
+}
+
+/* 滚动条弱化，桌面应用观感 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: #e8e5df;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #d5d1c8;
+}
