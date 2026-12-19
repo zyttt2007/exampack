@@ -176,7 +176,7 @@ export function ImportWizard() {
       {step === 0 && (
         <div className="space-y-4">
           <div
-            className={`flex cursor-pointer flex-col items-center justify-center rounded-card border-2 border-dashed px-6 py-16 transition-colors ${dragOver ? 'border-primary bg-primary-soft' : 'border-line bg-white'}`}
+            className={`flex cursor-pointer flex-col items-center justify-center rounded-card border-2 border-dashed px-6 py-16 transition-colors ${dragOver ? 'border-primary bg-primary-soft' : 'border-line bg-surface'}`}
             onDragOver={e => { e.preventDefault(); setDragOver(true) }}
             onDragLeave={() => setDragOver(false)}
             onDrop={e => { e.preventDefault(); setDragOver(false); onPick(e.dataTransfer.files) }}
