@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Eye, Pencil, Trash2, Flag, BookOpen, ArrowLeft } from 'lucide-react'
 import { db } from '../db/db'
@@ -24,13 +24,28 @@ export function CardDetail() {
   const reload = () => { void db.cards.get(id).then(c => setCard(c ?? null)) }
   useEffect(() => { setRevealed(false); setEditing(false); reload() }, [id])
 
-  const onGrade = async (g: Grade) => {
+  const onGrade = useCallback(async (g: Grade) => {
     const updated = await reviewCard(id, g)
     setCard(updated)
     setRevealed(false)
     setToast(`已记录「${GRADE_LABEL[g]}」，${updated ? `掌握度刷新为 ${updated.mastery}%` : ''}`)
     setTimeout(() => setToast(''), 2500)
-  }
+  }, [id])
+
+  // 键盘快捷键：空格翻面，1-4 评分
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName) || editing) return
+      if (e.code === 'Space') { e.preventDefault(); setRevealed(true) }
+      if (revealed && ['1', '2', '3', '4'].includes(e.key)) {
+        e.preventDefault()
+        void onGrade(GRADES[Number(e.key) - 1])
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [revealed, editing, onGrade])
 
   const save = async () => {
     if (!card || !front.trim() || !back.trim()) return
@@ -124,14 +139,14 @@ export function CardDetail() {
               <div>
                 <p className="mb-2 text-xs text-sub">这张卡你记得怎样？</p>
                 <div className="grid grid-cols-4 gap-2">
-                  {GRADES.map(g => (
+                  {GRADES.map((g, i) => (
                     <button key={g} onClick={() => void onGrade(g)}
-                      className={`rounded-card border py-2 text-sm transition-colors ${
+                      className={`rounded-card border py-2 text-sm transition-transform hover:-translate-y-0.5 ${
                         g === 'again' ? 'border-danger/40 text-danger hover:bg-danger/5'
                         : g === 'hard' ? 'border-warn/40 text-warn hover:bg-warn/5'
                         : 'border-primary/40 text-primary hover:bg-primary-soft'
                       }`}>
-                      {GRADE_LABEL[g]}
+                      {GRADE_LABEL[g]} <kbd className="ml-1">{i + 1}</kbd>
                     </button>
                   ))}
                 </div>
