@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Eye, Flame } from 'lucide-react'
 import { db } from '../db/db'
 import type { Card, Course } from '../types'
@@ -26,7 +26,7 @@ export function WeakQueue() {
 
   const current = queue[idx]
 
-  const grade = async (g: Grade) => {
+  const grade = useCallback(async (g: Grade) => {
     if (!current) return
     await reviewCard(current.id!, g)
     setToast(`已记录「${GRADE_LABEL[g]}」`)
@@ -35,7 +35,21 @@ export function WeakQueue() {
     const q = await weakCards(filterCourse === 'all' ? undefined : filterCourse)
     setQueue(q)
     if (idx >= q.length) setIdx(Math.max(0, q.length - 1))
-  }
+  }, [current, filterCourse, idx])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName)) return
+      if (e.code === 'Space') { e.preventDefault(); setRevealed(true) }
+      if (revealed && ['1', '2', '3', '4'].includes(e.key)) {
+        e.preventDefault()
+        void grade((['again', 'hard', 'good', 'easy'] as Grade[])[Number(e.key) - 1])
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [revealed, grade])
 
   return (
     <div className="mx-auto max-w-2xl px-8 py-8">
