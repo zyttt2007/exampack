@@ -15,9 +15,11 @@ function newCardState(): Pick<Card, 'stability' | 'difficulty' | 'last_review' |
 export async function seedDemoData(): Promise<void> {
   const microId = await db.courses.add({
     name: '微观经济学', term: '2026 秋季学期', color: '#2F6B4F', created_at: now - 40 * DAY,
+    exam_date: now + 18 * DAY,
   })
   const mgmtId = await db.courses.add({
     name: '管理学', term: '2026 秋季学期', color: '#B07D2B', created_at: now - 38 * DAY,
+    exam_date: now + 25 * DAY,
   })
 
   const m1 = await db.materials.add({
@@ -115,6 +117,25 @@ export async function seedDemoData(): Promise<void> {
     await db.review_logs.add({ ...row.log, card_id: cardIds[i] })
     i++
   }
+
+  // 补充过去 12 周的历史复习记录，让热力图/趋势图一打开就有内容
+  const history: ReviewLog[] = []
+  for (let daysAgo = 84; daysAgo >= 1; daysAgo--) {
+    const weekday = new Date(now - daysAgo * DAY).getDay()
+    if (weekday === 0 || weekday === 6) continue // 周末休息
+    const count = (daysAgo * 7) % 4 + 1
+    for (let k = 0; k < count; k++) {
+      const card = cardIds[(daysAgo + k) % cardIds.length]
+      history.push({
+        card_id: card,
+        grade: (k % 4) as 0 | 1 | 2 | 3,
+        is_correct: k % 4 !== 0,
+        mastery_after: 40 + ((daysAgo * 3 + k * 7) % 55),
+        reviewed_at: now - daysAgo * DAY + k * 3600000,
+      })
+    }
+  }
+  await db.review_logs.bulkAdd(history)
 
   // 两张标记卡：一张"没看懂"，一张"卡片有错"
   const unclear = await db.cards.where('course_id').equals(microId as number).filter(c => c.mastery === null).first()
