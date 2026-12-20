@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Download, Trash2, Check, Loader2 } from 'lucide-react'
-import { db, exportBackupJSON, setSetting } from '../db/db'
+import { clearAllData, db, exportBackupJSON, setSetting } from '../db/db'
 import { testConnection } from '../services/llm'
 import { download } from '../services/export'
 import { useSettings } from '../store/SettingsContext'
@@ -12,6 +12,8 @@ const FONT_SCALES = [
   { label: '特大', value: 1.3 },
 ]
 
+const DAILY_GOALS = [10, 20, 30, 50]
+
 const PRESETS = [
   { label: 'DeepSeek', baseURL: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
   { label: 'OpenAI', baseURL: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
@@ -20,7 +22,7 @@ const PRESETS = [
 
 /** 设置页：API Key、模型、生成档位、字号、数据备份导出 */
 export function SettingsPage() {
-  const { llm, fontScale, reload } = useSettings()
+  const { llm, fontScale, dailyGoal, reload } = useSettings()
   const [baseURL, setBaseURL] = useState(llm?.baseURL ?? 'https://api.deepseek.com/v1')
   const [apiKey, setApiKey] = useState(llm?.apiKey ?? '')
   const [model, setModel] = useState(llm?.model ?? 'deepseek-chat')
@@ -57,12 +59,7 @@ export function SettingsPage() {
 
   const clearAll = async () => {
     if (!confirm('清空全部课程、卡片和复习记录？（设置保留）此操作不可恢复，建议先导出备份。')) return
-    await db.transaction('rw', [db.courses, db.materials, db.parse_jobs, db.cards, db.quiz_sessions, db.quiz_items, db.review_logs], async () => {
-      await Promise.all([
-        db.courses.clear(), db.materials.clear(), db.parse_jobs.clear(), db.cards.clear(),
-        db.quiz_sessions.clear(), db.quiz_items.clear(), db.review_logs.clear(),
-      ])
-    })
+    await clearAllData()
     alert('已清空。')
   }
 
@@ -127,6 +124,24 @@ export function SettingsPage() {
               {f.label}
             </button>
           ))}
+        </div>
+      </section>
+
+      <section className="card-surface mb-4 space-y-3">
+        <div>
+          <h2 className="text-base font-medium">每日学习目标</h2>
+          <p className="mt-0.5 text-xs text-sub">「今日复习」会先安排全部到期卡片，再用剩余额度加入新卡预习。调整后立即生效。</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {DAILY_GOALS.map(n => (
+            <button key={n} onClick={() => { void (async () => { await setSetting('daily_goal', String(n)); await reload() })() }}
+              className={`rounded-card border px-4 py-2 text-sm ${dailyGoal === n ? 'border-primary bg-primary-soft font-medium text-primary' : 'border-line text-sub hover:border-primary/50 hover:text-primary'}`}>
+              {n} 张 / 天
+            </button>
+          ))}
+          {!DAILY_GOALS.includes(dailyGoal) && (
+            <span className="rounded-card border border-primary bg-primary-soft px-4 py-2 text-sm font-medium text-primary">当前 {dailyGoal} 张 / 天</span>
+          )}
         </div>
       </section>
 

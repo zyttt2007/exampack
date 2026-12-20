@@ -99,10 +99,14 @@ export function QuizPage() {
 
   const selfGrade = async (g: Grade) => {
     const isCorrect = g !== 'again'
-    setItems(prev => prev.map((x, i) => (i === current ? { ...x, isCorrect } : x)))
+    // 用本轮已评分的完整快照收尾，避免最后一张因状态尚未合并而被漏计
+    const settled = items.map((x, i) => (i === current ? { ...x, isCorrect } : x))
+    setItems(settled)
     await persistAnswer(items[current], isCorrect, g)
-    if (current < items.length - 1) setCurrent(current + 1)
-    else void finish()
+    if (current < items.length - 1) {
+      setCurrent(current + 1)
+      setRevealed(false)
+    } else void finish(settled)
   }
 
   const next = () => {
@@ -110,10 +114,10 @@ export function QuizPage() {
     else void finish()
   }
 
-  const finish = async () => {
+  const finish = async (allItems: RT[] = items) => {
     if (sessionId) {
-      const correct = items.filter(x => x.isCorrect).length
-      await db.quiz_sessions.update(sessionId, { ended_at: Date.now(), score: Math.round(correct / items.length * 100) })
+      const correct = allItems.filter(x => x.isCorrect).length
+      await db.quiz_sessions.update(sessionId, { ended_at: Date.now(), score: Math.round((correct / Math.max(1, allItems.length)) * 100) })
     }
     setFinalCards(await db.cards.where('course_id').equals(courseId).toArray())
     setPhase('result')

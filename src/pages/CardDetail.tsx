@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Eye, Pencil, Trash2, Flag, BookOpen, ArrowLeft } from 'lucide-react'
-import { db } from '../db/db'
+import { db, notifyDataChanged } from '../db/db'
 import type { Card } from '../types'
 import { reviewCard, GRADE_LABEL, type Grade } from '../services/scheduler'
 import { MasteryBadge, FlagBadge, EmptyState } from '../components/common'
@@ -35,6 +35,7 @@ export function CardDetail() {
   const save = async () => {
     if (!card || !front.trim() || !back.trim()) return
     await db.cards.update(card.id!, { front: front.trim(), back: back.trim(), chapter: chapter.trim() || card.chapter, updated_at: Date.now() })
+    notifyDataChanged()
     setEditing(false)
     reload()
   }
@@ -45,13 +46,18 @@ export function CardDetail() {
       await db.cards.delete(card.id!)
       await db.review_logs.where('card_id').equals(card.id!).delete()
     })
+    notifyDataChanged()
     navigate(`/course/${card.course_id}`)
   }
 
-  const toggleFlag = async () => {
+  const setFlag = async (reason: 'unclear' | 'wrong') => {
     if (!card) return
-    const next = card.flagged ? { flagged: false, flagged_reason: null } : { flagged: true, flagged_reason: 'unclear' as const }
+    const active = card.flagged && card.flagged_reason === reason
+    const next = active
+      ? { flagged: false, flagged_reason: null }
+      : { flagged: true, flagged_reason: reason }
     await db.cards.update(card.id!, next)
+    notifyDataChanged()
     reload()
   }
 
@@ -142,10 +148,23 @@ export function CardDetail() {
       </div>
 
       <div className="mt-4 flex items-center justify-between">
-        <button className="btn-ghost" onClick={() => void toggleFlag()}>
-          <Flag size={15} strokeWidth={1.8} className={card.flagged ? 'text-warn' : ''} />
-          {card.flagged ? '取消标记' : '标"没看懂"'}
-        </button>
+        <div className="flex items-center gap-1">
+          <span className="mr-1 text-xs text-sub">标记</span>
+          <button
+            className={`btn-ghost px-3 text-xs ${card.flagged && card.flagged_reason !== 'wrong' ? 'bg-warn/10 text-warn' : ''}`}
+            title={card.flagged && card.flagged_reason !== 'wrong' ? '再次点击取消标记' : '标记为需要再讲一遍'}
+            onClick={() => void setFlag('unclear')}
+          >
+            <Flag size={14} strokeWidth={1.8} /> 没看懂
+          </button>
+          <button
+            className={`btn-ghost px-3 text-xs ${card.flagged && card.flagged_reason === 'wrong' ? 'bg-danger/10 text-danger' : ''}`}
+            title={card.flagged && card.flagged_reason === 'wrong' ? '再次点击取消标记' : '标记为卡片内容可能有误'}
+            onClick={() => void setFlag('wrong')}
+          >
+            <Flag size={14} strokeWidth={1.8} /> 卡片有错
+          </button>
+        </div>
         <div className="flex gap-2">
           <button className="btn-ghost" onClick={() => { setFront(card.front); setBack(card.back); setChapter(card.chapter); setEditing(true) }}>
             <Pencil size={15} strokeWidth={1.8} /> 编辑

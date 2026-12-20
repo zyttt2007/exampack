@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { BookOpenCheck, Flame, GraduationCap, Search, Settings, Database } from 'lucide-react'
-import { db } from '../db/db'
+import { BookOpenCheck, CalendarCheck2, Flame, GraduationCap, Search, Settings, Database } from 'lucide-react'
+import { db, subscribeDataChanged } from '../db/db'
 import { seedDemoData } from '../db/seed'
+import { countDueCards } from '../services/study'
 import type { Course } from '../types'
 import { useSettings } from '../store/SettingsContext'
 
-function NavItem({ to, icon, label, badge, dot, end }: {
-  to: string; icon: React.ReactNode; label: string; badge?: number; dot?: boolean; end?: boolean
+function NavItem({ to, icon, label, badge, badgeTone = 'danger', dot, end }: {
+  to: string; icon: React.ReactNode; label: string; badge?: number; badgeTone?: 'danger' | 'primary'; dot?: boolean; end?: boolean
 }) {
   return (
     <NavLink
@@ -22,7 +23,7 @@ function NavItem({ to, icon, label, badge, dot, end }: {
       {icon}
       <span className="flex-1">{label}</span>
       {badge !== undefined && badge > 0 && (
-        <span className="rounded-full bg-danger px-2 py-0.5 text-xs text-white">{badge}</span>
+        <span className={`rounded-full px-2 py-0.5 text-xs ${badgeTone === 'danger' ? 'bg-danger text-white' : 'bg-primary-soft text-primary'}`}>{badge}</span>
       )}
       {dot && <span className="h-2 w-2 rounded-full bg-danger" title="尚未配置 AI" />}
     </NavLink>
@@ -32,6 +33,7 @@ function NavItem({ to, icon, label, badge, dot, end }: {
 export function Layout() {
   const [courses, setCourses] = useState<Course[]>([])
   const [weakCount, setWeakCount] = useState(0)
+  const [dueCount, setDueCount] = useState(0)
   const [keyword, setKeyword] = useState('')
   const navigate = useNavigate()
   const { llm } = useSettings()
@@ -39,9 +41,13 @@ export function Layout() {
   const refresh = () => {
     db.courses.orderBy('created_at').reverse().toArray().then(setCourses)
     db.cards.filter(c => c.mastery !== null && c.mastery < 60).count().then(setWeakCount)
+    countDueCards().then(setDueCount)
   }
 
-  useEffect(() => { refresh() }, [])
+  useEffect(() => {
+    refresh()
+    return subscribeDataChanged(refresh)
+  }, [])
 
   // Ctrl+K 全局搜索
   useEffect(() => {
@@ -95,6 +101,7 @@ export function Layout() {
 
         <nav className="mt-2 space-y-1 px-4">
           <NavItem to="/" icon={<GraduationCap size={17} strokeWidth={1.8} />} label="课程库" end />
+          <NavItem to="/review" icon={<CalendarCheck2 size={17} strokeWidth={1.8} />} label="今日复习" badge={dueCount || undefined} badgeTone="primary" />
           <NavItem to="/weak" icon={<Flame size={17} strokeWidth={1.8} />} label="薄弱队列" badge={weakCount || undefined} />
           <NavItem to="/settings" icon={<Settings size={17} strokeWidth={1.8} />} label="设置" dot={!llm} />
         </nav>

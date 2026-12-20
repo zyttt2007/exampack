@@ -10,6 +10,7 @@ import { QuizPage } from './pages/QuizPage'
 import { WeakQueue } from './pages/WeakQueue'
 import { SearchPage } from './pages/SearchPage'
 import { SettingsPage } from './pages/SettingsPage'
+import { TodayReview } from './pages/TodayReview'
 
 export function App() {
   return (
@@ -18,6 +19,7 @@ export function App() {
         <Routes>
           <Route element={<Layout />}>
             <Route path="/" element={<Home />} />
+            <Route path="/review" element={<TodayReview />} />
             <Route path="/course/:id" element={<CoursePage />} />
             <Route path="/course/:id/import" element={<ImportWizard />} />
             <Route path="/course/:id/quiz" element={<QuizPage />} />

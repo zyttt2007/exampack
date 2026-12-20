@@ -67,6 +67,28 @@ export async function getFontScale(): Promise<number> {
   return Number.isFinite(v) && v > 0 ? v : 1
 }
 
+export const DEFAULT_DAILY_GOAL = 20
+
+/** 每日计划复习量（张）。到期复习优先，剩余额度用于新卡预习。 */
+export async function getDailyGoal(): Promise<number> {
+  const v = Number(await getSetting('daily_goal', String(DEFAULT_DAILY_GOAL)))
+  return Number.isFinite(v) && v > 0 ? Math.min(500, Math.round(v)) : DEFAULT_DAILY_GOAL
+}
+
+/* ---------- 跨页面数据变更通知 ---------- */
+
+export const DATA_CHANGED_EVENT = 'exampack:data-changed'
+
+/** 业务数据变化后广播，侧边栏计数、首页概览等随之刷新 */
+export function notifyDataChanged(): void {
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(DATA_CHANGED_EVENT))
+}
+
+export function subscribeDataChanged(listener: () => void): () => void {
+  window.addEventListener(DATA_CHANGED_EVENT, listener)
+  return () => window.removeEventListener(DATA_CHANGED_EVENT, listener)
+}
+
 /* ---------- 备份 ---------- */
 
 export async function exportBackupJSON(): Promise<string> {
@@ -97,4 +119,5 @@ export async function clearAllData(): Promise<void> {
       ])
     },
   )
+  notifyDataChanged()
 }

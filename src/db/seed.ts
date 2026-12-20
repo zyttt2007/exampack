@@ -1,4 +1,4 @@
-import { db } from './db'
+import { db, notifyDataChanged } from './db'
 import type { Card, ReviewLog } from '../types'
 
 const now = Date.now()
@@ -125,4 +125,5 @@ export async function seedDemoData(): Promise<void> {
   if (wrongCard?.id) {
     await db.cards.update(wrongCard.id, { flagged: true, flagged_reason: 'wrong' })
   }
+  notifyDataChanged()
 }

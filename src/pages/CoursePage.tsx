@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { FileUp, Plus, Play, Download, Layers, BarChart3 } from 'lucide-react'
-import { db } from '../db/db'
+import { db, notifyDataChanged, subscribeDataChanged } from '../db/db'
 import type { Card, Course, Material } from '../types'
 import { MasteryBadge, MasteryBar, FlagBadge, EmptyState, StatTile } from '../components/common'
+import { CourseInsights } from '../components/CourseInsights'
 import { exportCardsCSV } from '../services/export'
 
 type MasteryFilter = 'all' | 'untested' | 'weak' | 'ok' | 'flagged'
@@ -33,7 +34,10 @@ export function CoursePage() {
     void db.materials.where('course_id').equals(courseId).toArray().then(setMaterials)
   }
 
-  useEffect(() => { reload() }, [courseId])
+  useEffect(() => {
+    reload()
+    return subscribeDataChanged(reload)
+  }, [courseId])
 
   const chapters = useMemo(() => [...new Set(cards.map(c => c.chapter))], [cards])
 
@@ -58,7 +62,15 @@ export function CoursePage() {
     for (const c of tested) {
       buckets[Math.min(4, Math.floor((c.mastery ?? 0) / 20))]++
     }
-    return { total: cards.length, tested: tested.length, avg, weak: tested.filter(c => (c.mastery ?? 0) < 60).length, buckets }
+    return {
+      total: cards.length,
+      tested: tested.length,
+      untested: cards.length - tested.length,
+      mastered: tested.filter(c => (c.mastery ?? 0) >= 80).length,
+      avg,
+      weak: tested.filter(c => (c.mastery ?? 0) < 60).length,
+      buckets,
+    }
   }, [cards])
 
   const addCard = async () => {
@@ -72,6 +84,7 @@ export function CoursePage() {
       created_at: now, updated_at: now,
     })
     setNewFront(''); setNewBack(''); setShowAdd(false)
+    notifyDataChanged()
     reload()
   }
 
@@ -178,17 +191,17 @@ export function CoursePage() {
       {tab === 'stats' && (
         <div className="space-y-6">
           <div className="grid grid-cols-4 gap-4">
-            <StatTile label="卡片总数" value={stats.total} sub={`已测 ${stats.tested} 张`} />
-            <StatTile label="平均掌握度" value={`${stats.avg}%`} />
-            <StatTile label="薄弱卡片" value={stats.weak} sub="掌握度低于 60" />
-            <StatTile label="课件数" value={materials.length} />
+            <StatTile label="卡片总数" value={stats.total} sub={`${stats.untested} 张尚未测试`} />
+            <StatTile label="已掌握" value={stats.mastered} sub={`已测 ${stats.tested} 张`} />
+            <StatTile label="平均掌握度" value={`${stats.avg}%`} sub={stats.tested ? '按已测卡片计算' : '暂无测试记录'} />
+            <StatTile label="薄弱卡片" value={stats.weak} sub="掌握度低于 60%" />
           </div>
           <div className="card-surface">
             <h3 className="mb-4 text-sm font-medium">掌握度分布</h3>
             <div className="space-y-2">
               {stats.buckets.map((n, i) => (
                 <div key={i} className="flex items-center gap-3">
-                  <span className="w-20 text-xs text-sub">{i * 20}-{i * 20 + 19}%</span>
+                  <span className="w-20 text-xs text-sub">{i === 4 ? '80-100%' : `${i * 20}-${i * 20 + 19}%`}</span>
                   <div className="h-4 flex-1 overflow-hidden rounded bg-bg">
                     <div className={`h-full ${i < 3 ? 'bg-danger' : i < 4 ? 'bg-warn' : 'bg-primary'}`}
                       style={{ width: `${stats.tested ? Math.round(n / stats.tested * 100) : 0}%` }} />
@@ -197,7 +210,11 @@ export function CoursePage() {
                 </div>
               ))}
             </div>
+            {stats.tested === 0 && (
+              <p className="mt-3 text-xs text-sub">还没有测试记录。去「抽卡自测」或「今日复习」完成一轮，这里就会生成你的掌握度分布。</p>
+            )}
           </div>
+          <CourseInsights courseId={courseId} />
           <div className="flex justify-end">
             <button className="btn-secondary" onClick={() => exportCardsCSV(course, cards)}>
               <Download size={15} strokeWidth={1.8} /> 导出复习清单（CSV，可导 Anki）

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { FileUp, FileText } from 'lucide-react'
-import { db } from '../db/db'
+import { db, notifyDataChanged } from '../db/db'
 import type { BatchGroup, Course, Material, PageText, ParseJob } from '../types'
 import { extractPdfText, fileHash, groupBatches, guessChapter } from '../services/pdf'
 import { generateCards, generateOutline, attachExcerpt, type RawCard } from '../services/pipeline'
@@ -157,6 +157,7 @@ export function ImportWizard() {
           })
         }
       })
+      notifyDataChanged()
       navigate(`/course/${courseId}`)
     } finally {
       setBusy(false)

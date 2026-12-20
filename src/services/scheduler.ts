@@ -1,5 +1,5 @@
 import type { Card, ReviewLog } from '../types'
-import { db } from '../db/db'
+import { db, notifyDataChanged } from '../db/db'
 
 /**
  * 精简 FSRS 调度（教学实现）。
@@ -83,6 +83,7 @@ export async function reviewCard(
     await db.cards.put(updated)
     await db.review_logs.add(log)
   })
+  notifyDataChanged()
   return updated
 }
 

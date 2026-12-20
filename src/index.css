@@ -54,3 +54,23 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #d5d1c8;
 }
+
+/* 翻面后的答案与评分区轻柔出现 */
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-reveal {
+  animation: reveal-in 0.22s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-reveal {
+    animation: none;
+  }
+}
