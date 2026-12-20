@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { BookOpenCheck, CalendarCheck2, Clock3, Flame, GraduationCap, Search, Settings, Database, Moon, Sun, Laptop } from 'lucide-react'
+import { BookOpenCheck, CalendarCheck2, Clock3, Flame, GraduationCap, Search, Settings, Database, Moon, Sun, Laptop, LogOut } from 'lucide-react'
 import { db, subscribeDataChanged } from '../db/db'
 import { seedDemoData } from '../db/seed'
 import { countDueCards } from '../services/study'
 import type { Course } from '../types'
 import { useSettings, type ThemeMode } from '../store/SettingsContext'
+import { useAuth } from '../store/AuthContext'
 
 function NavItem({ to, icon, label, badge, badgeTone = 'danger', dot, end }: {
   to: string; icon: React.ReactNode; label: string; badge?: number; badgeTone?: 'danger' | 'primary'; dot?: boolean; end?: boolean
@@ -43,6 +44,7 @@ export function Layout() {
   const [keyword, setKeyword] = useState('')
   const navigate = useNavigate()
   const { llm, theme, setTheme } = useSettings()
+  const { email, isGuest, logout } = useAuth()
 
   const refresh = () => {
     void db.courses.orderBy('created_at').reverse().toArray().then(setCourses)
@@ -140,6 +142,23 @@ export function Layout() {
         </div>
 
         <div className="border-t border-line p-4">
+          {/* 登录状态：邮箱或本地模式，退出后回到登录页 */}
+          <div className="mb-3 flex items-center gap-2">
+            <span
+              className={`h-2 w-2 shrink-0 rounded-full ${isGuest ? 'bg-primary' : 'bg-warn'}`}
+              title={isGuest ? '本地模式' : '已登录'}
+            />
+            <span className="flex-1 truncate text-xs text-sub" title={email ?? '本地模式'}>
+              {email ?? '本地模式 · 数据在本机'}
+            </span>
+            <button
+              onClick={logout}
+              title={isGuest ? '退出本地模式，返回登录页' : '退出登录，返回登录页'}
+              className="rounded-lg p-1.5 text-sub transition-colors hover:bg-primary-soft hover:text-ink"
+            >
+              <LogOut size={14} strokeWidth={1.8} />
+            </button>
+          </div>
           <button onClick={loadDemo} className="btn-ghost w-full justify-center text-xs">
             <Database size={14} strokeWidth={1.8} />
             载入示例数据
