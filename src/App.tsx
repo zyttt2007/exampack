@@ -8,6 +8,7 @@ import { CoursePage } from './pages/CoursePage'
 import { CardDetail } from './pages/CardDetail'
 import { QuizPage } from './pages/QuizPage'
 import { WeakQueue } from './pages/WeakQueue'
+import { Today } from './pages/Today'
 import { SearchPage } from './pages/SearchPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { TodayReview } from './pages/TodayReview'
@@ -25,6 +26,7 @@ export function App() {
             <Route path="/course/:id/quiz" element={<QuizPage />} />
             <Route path="/card/:cardId" element={<CardDetail />} />
             <Route path="/weak" element={<WeakQueue />} />
+            <Route path="/today" element={<Today />} />
             <Route path="/search" element={<SearchPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<Home />} />

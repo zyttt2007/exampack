@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { BookOpenCheck, CalendarCheck2, Flame, GraduationCap, Search, Settings, Database } from 'lucide-react'
+import { BookOpenCheck, CalendarCheck2, Clock3, Flame, GraduationCap, Search, Settings, Database, Moon, Sun, Laptop } from 'lucide-react'
 import { db, subscribeDataChanged } from '../db/db'
 import { seedDemoData } from '../db/seed'
 import { countDueCards } from '../services/study'
 import type { Course } from '../types'
-import { useSettings } from '../store/SettingsContext'
+import { useSettings, type ThemeMode } from '../store/SettingsContext'
 
 function NavItem({ to, icon, label, badge, badgeTone = 'danger', dot, end }: {
   to: string; icon: React.ReactNode; label: string; badge?: number; badgeTone?: 'danger' | 'primary'; dot?: boolean; end?: boolean
@@ -15,8 +15,8 @@ function NavItem({ to, icon, label, badge, badgeTone = 'danger', dot, end }: {
       to={to}
       end={end}
       className={({ isActive }) =>
-        `flex items-center gap-3 rounded-card px-3 py-2 text-sm transition-colors ${
-          isActive ? 'bg-primary-soft font-medium text-primary' : 'text-ink hover:bg-primary-soft'
+        `flex items-center gap-3 rounded-card px-3 py-2 text-sm transition-all ${
+          isActive ? 'bg-primary-soft font-medium text-primary shadow-soft' : 'text-ink hover:bg-primary-soft'
         }`
       }
     >
@@ -30,18 +30,24 @@ function NavItem({ to, icon, label, badge, badgeTone = 'danger', dot, end }: {
   )
 }
 
+const THEMES: { key: ThemeMode; icon: React.ReactNode; label: string }[] = [
+  { key: 'light', icon: <Sun size={14} />, label: '浅色' },
+  { key: 'dark', icon: <Moon size={14} />, label: '深色' },
+  { key: 'system', icon: <Laptop size={14} />, label: '跟随系统' },
+]
+
 export function Layout() {
   const [courses, setCourses] = useState<Course[]>([])
   const [weakCount, setWeakCount] = useState(0)
   const [dueCount, setDueCount] = useState(0)
   const [keyword, setKeyword] = useState('')
   const navigate = useNavigate()
-  const { llm } = useSettings()
+  const { llm, theme, setTheme } = useSettings()
 
   const refresh = () => {
-    db.courses.orderBy('created_at').reverse().toArray().then(setCourses)
-    db.cards.filter(c => c.mastery !== null && c.mastery < 60).count().then(setWeakCount)
-    countDueCards().then(setDueCount)
+    void db.courses.orderBy('created_at').reverse().toArray().then(setCourses)
+    void db.cards.filter(c => c.mastery !== null && c.mastery < 60).count().then(setWeakCount)
+    void countDueCards().then(setDueCount)
   }
 
   useEffect(() => {
@@ -75,9 +81,9 @@ export function Layout() {
 
   return (
     <div className="flex h-screen overflow-hidden">
-      <aside className="flex w-60 shrink-0 flex-col border-r border-line bg-white">
+      <aside className="flex w-60 shrink-0 flex-col border-r border-line bg-surface">
         <Link to="/" className="flex items-center gap-3 px-6 pb-4 pt-6">
-          <span className="flex h-10 w-10 items-center justify-center rounded-card bg-primary text-white">
+          <span className="flex h-10 w-10 items-center justify-center rounded-card bg-primary text-white shadow-soft">
             <BookOpenCheck size={20} strokeWidth={1.8} />
           </span>
           <span>
@@ -94,13 +100,14 @@ export function Layout() {
               value={keyword}
               onChange={e => setKeyword(e.target.value)}
               placeholder="搜索卡片 Ctrl+K"
-              className="w-full rounded-card border border-line bg-bg py-1.5 pl-9 pr-3 text-sm outline-none focus:border-primary"
+              className="w-full rounded-card border border-line bg-bg py-1.5 pl-9 pr-3 text-sm outline-none transition-colors focus:border-primary"
             />
           </form>
         </div>
 
         <nav className="mt-2 space-y-1 px-4">
           <NavItem to="/" icon={<GraduationCap size={17} strokeWidth={1.8} />} label="课程库" end />
+          <NavItem to="/today" icon={<Clock3 size={17} strokeWidth={1.8} />} label="学习仪表盘" />
           <NavItem to="/review" icon={<CalendarCheck2 size={17} strokeWidth={1.8} />} label="今日复习" badge={dueCount || undefined} badgeTone="primary" />
           <NavItem to="/weak" icon={<Flame size={17} strokeWidth={1.8} />} label="薄弱队列" badge={weakCount || undefined} />
           <NavItem to="/settings" icon={<Settings size={17} strokeWidth={1.8} />} label="设置" dot={!llm} />
@@ -117,6 +124,18 @@ export function Layout() {
               <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: c.color }} />
               <span className="truncate">{c.name}</span>
             </Link>
+          ))}
+        </div>
+
+        {/* 主题切换 */}
+        <div className="mx-4 mb-2 flex gap-1 rounded-card bg-bg p-1">
+          {THEMES.map(t => (
+            <button key={t.key} title={t.label} onClick={() => void setTheme(t.key)}
+              className={`flex flex-1 items-center justify-center rounded-lg py-1.5 transition-colors ${
+                theme === t.key ? 'bg-surface text-primary shadow-sm' : 'text-sub hover:text-ink'
+              }`}>
+              {t.icon}
+            </button>
           ))}
         </div>
 

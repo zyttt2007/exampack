@@ -6,6 +6,7 @@ export interface Course {
   term: string
   color: string
   created_at: number
+  exam_date?: number // 考试日期（时间戳），用于首页倒计时
 }
 
 export type ParseStatus = 'pending' | 'parsing' | 'done' | 'error'

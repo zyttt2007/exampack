@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { Download, Trash2, Check, Loader2 } from 'lucide-react'
+import { Download, Trash2, Check, Sun, Moon, Laptop } from 'lucide-react'
 import { clearAllData, db, exportBackupJSON, setSetting } from '../db/db'
 import { testConnection } from '../services/llm'
 import { download } from '../services/export'
-import { useSettings } from '../store/SettingsContext'
+import { useSettings, type ThemeMode } from '../store/SettingsContext'
 
 const FONT_SCALES = [
   { label: '小', value: 0.9 },
@@ -20,9 +20,15 @@ const PRESETS = [
   { label: 'Moonshot', baseURL: 'https://api.moonshot.cn/v1', model: 'moonshot-v1-8k' },
 ]
 
+const THEMES: { key: ThemeMode; label: string; icon: React.ReactNode }[] = [
+  { key: 'light', label: '浅色', icon: <Sun size={16} /> },
+  { key: 'dark', label: '深色', icon: <Moon size={16} /> },
+  { key: 'system', label: '跟随系统', icon: <Laptop size={16} /> },
+]
+
 /** 设置页：API Key、模型、生成档位、字号、数据备份导出 */
 export function SettingsPage() {
-  const { llm, fontScale, dailyGoal, reload } = useSettings()
+  const { llm, fontScale, dailyGoal, theme, setTheme, reload } = useSettings()
   const [baseURL, setBaseURL] = useState(llm?.baseURL ?? 'https://api.deepseek.com/v1')
   const [apiKey, setApiKey] = useState(llm?.apiKey ?? '')
   const [model, setModel] = useState(llm?.model ?? 'deepseek-chat')
@@ -112,6 +118,21 @@ export function SettingsPage() {
           </button>
           {testing === 'ok' && <span className="flex items-center gap-1 text-sm text-primary"><Check size={15} /> 连接正常</span>}
           {testing === 'fail' && <span className="text-sm text-danger" title={testMsg}>连接失败（悬停查看原因）</span>}
+        </div>
+      </section>
+
+      <section className="card-surface mb-4 space-y-3">
+        <h2 className="text-base font-medium">外观主题</h2>
+        <p className="text-xs text-sub">夜间复习时深色模式更护眼；数据会自动记住选择。</p>
+        <div className="flex gap-2">
+          {THEMES.map(t => (
+            <button key={t.key} onClick={() => void setTheme(t.key)}
+              className={`flex items-center gap-2 rounded-card border px-4 py-2 text-sm transition-colors ${
+                theme === t.key ? 'border-primary bg-primary-soft font-medium text-primary' : 'border-line text-sub hover:border-primary'
+              }`}>
+              {t.icon} {t.label}
+            </button>
+          ))}
         </div>
       </section>
 

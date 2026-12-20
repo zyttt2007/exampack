@@ -2,58 +2,96 @@
 @tailwind components;
 @tailwind utilities;
 
+/* 主题变量：浅色（默认，规格视觉规范） */
 :root {
   --font-scale: 1;
+  --c-bg: 250 249 246;
+  --c-surface: 255 255 255;
+  --c-ink: 43 43 40;
+  --c-sub: 107 107 102;
+  --c-line: 232 229 223;
+  --c-primary: 47 107 79;
+  --c-primary-dark: 37 79 59;
+  --c-primary-soft: 234 241 237;
+  --c-primary-hover: 58 122 92;
+  --c-danger: 179 64 42;
+  --c-warn: 176 125 43;
+  --c-skeleton: 238 236 231;
+}
+
+/* 主题变量：深色（晚间复习场景） */
+html.dark {
+  --c-bg: 18 21 19;
+  --c-surface: 27 31 28;
+  --c-ink: 232 231 226;
+  --c-sub: 152 155 148;
+  --c-line: 44 50 46;
+  --c-primary: 88 158 124;
+  --c-primary-dark: 66 128 98;
+  --c-primary-soft: 32 45 37;
+  --c-primary-hover: 105 175 138;
+  --c-danger: 224 106 80;
+  --c-warn: 217 164 74;
+  --c-skeleton: 38 43 39;
 }
 
 html {
-  background: #faf9f6;
+  background: rgb(var(--c-bg));
+  color-scheme: light;
 }
+html.dark { color-scheme: dark; }
 
 body {
   font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Hiragino Sans GB', sans-serif;
   font-size: calc(15px * var(--font-scale));
   line-height: 1.7;
-  color: #2b2b28;
+  color: rgb(var(--c-ink));
+  transition: background-color .3s ease, color .3s ease;
 }
 
 @layer components {
   .btn-primary {
-    @apply inline-flex items-center gap-2 rounded-card bg-primary px-4 py-2 text-sm text-white transition-colors hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center gap-2 rounded-card bg-primary px-4 py-2 text-sm text-white shadow-soft transition-all hover:bg-primary-hover hover:shadow-pop active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none;
   }
   .btn-secondary {
-    @apply inline-flex items-center gap-2 rounded-card border border-primary/40 bg-white px-4 py-2 text-sm text-primary transition-colors hover:bg-primary-soft disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center gap-2 rounded-card border border-primary/40 bg-surface px-4 py-2 text-sm text-primary transition-colors hover:bg-primary-soft disabled:opacity-50 disabled:cursor-not-allowed;
   }
   .btn-ghost {
     @apply inline-flex items-center gap-2 rounded-card px-4 py-2 text-sm text-sub transition-colors hover:bg-primary-soft hover:text-primary;
   }
   .card-surface {
-    @apply rounded-card border border-line bg-white p-6;
+    @apply rounded-card border border-line bg-surface p-6 shadow-soft;
   }
   .input-base {
-    @apply w-full rounded-card border border-line bg-white px-4 py-2 text-base text-ink outline-none transition-colors focus:border-primary;
+    @apply w-full rounded-card border border-line bg-surface px-4 py-2 text-base text-ink outline-none transition-colors placeholder:text-sub/60 focus:border-primary;
   }
   .tag {
     @apply inline-flex items-center rounded-full px-3 py-0.5 text-xs;
   }
+  kbd {
+    @apply inline-flex h-5 min-w-5 items-center justify-center rounded border border-line bg-surface px-1 font-mono text-[11px] text-sub shadow-sm;
+  }
+  .skeleton {
+    @apply relative overflow-hidden rounded-card;
+    background: rgb(var(--c-skeleton));
+  }
+  .skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgb(var(--c-surface) / 0.6), transparent);
+    animation: shimmer 1.4s infinite;
+  }
+  @keyframes shimmer { 100% { transform: translateX(100%); } }
 }
 
-::selection {
-  background: #eaf1ed;
-}
+::selection { background: rgb(var(--c-primary) / 0.25); }
 
-/* 滚动条弱化，桌面应用观感 */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-thumb {
-  background: #e8e5df;
-  border-radius: 4px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #d5d1c8;
-}
+/* 滚动条弱化，桌面应用观观（使用主题变量，兼容深色模式） */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: rgb(var(--c-line)); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgb(var(--c-sub) / 0.6); }
 
 /* 翻面后的答案与评分区轻柔出现 */
 @keyframes reveal-in {

@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { FileUp, Plus, Play, Download, Layers, BarChart3 } from 'lucide-react'
+import { FileUp, Plus, Play, Download, Layers, BarChart3, CalendarDays } from 'lucide-react'
 import { db, notifyDataChanged, subscribeDataChanged } from '../db/db'
 import type { Card, Course, Material } from '../types'
 import { MasteryBadge, MasteryBar, FlagBadge, EmptyState, StatTile } from '../components/common'
 import { CourseInsights } from '../components/CourseInsights'
-import { exportCardsCSV } from '../services/export'
+import { TrendChart } from '../components/TrendChart'
+import { exportCardsCSV, exportCardsMarkdown } from '../services/export'
+import { masteryTrend, chapterMastery } from '../services/stats'
 
 type MasteryFilter = 'all' | 'untested' | 'weak' | 'ok' | 'flagged'
 
@@ -25,13 +27,20 @@ export function CoursePage() {
   const [newFront, setNewFront] = useState('')
   const [newBack, setNewBack] = useState('')
   const [newChapter, setNewChapter] = useState('')
+  const [trend, setTrend] = useState<Awaited<ReturnType<typeof masteryTrend>>>([])
+  const [chapterStats, setChapterStats] = useState<Awaited<ReturnType<typeof chapterMastery>>>([])
+  const [loading, setLoading] = useState(true)
 
   const reload = () => {
+    setLoading(true)
     void db.courses.get(courseId).then(c => setCourse(c ?? null))
     void db.cards.where('course_id').equals(courseId).toArray().then(list => {
       setCards(list.sort((a, b) => b.updated_at - a.updated_at))
+      setLoading(false)
     })
     void db.materials.where('course_id').equals(courseId).toArray().then(setMaterials)
+    void masteryTrend().then(setTrend)
+    void chapterMastery(courseId).then(setChapterStats)
   }
 
   useEffect(() => {
@@ -147,14 +156,26 @@ export function CoursePage() {
             <input className="input-base w-44" placeholder="本课程内搜索…" value={keyword} onChange={e => setKeyword(e.target.value)} />
             <div className="flex-1" />
             <button className="btn-ghost" onClick={() => exportCardsCSV(course, cards)}>
-              <Download size={15} strokeWidth={1.8} /> 导出清单
+              <Download size={15} strokeWidth={1.8} /> CSV
+            </button>
+            <button className="btn-ghost" onClick={() => exportCardsMarkdown(course, cards)}>
+              <Download size={15} strokeWidth={1.8} /> Markdown
             </button>
             <button className="btn-secondary" onClick={() => { setShowAdd(true); setNewChapter(chapters[0] ?? '') }}>
               <Plus size={15} strokeWidth={1.8} /> 手动补卡
             </button>
           </div>
 
-          {cards.length === 0 ? (
+          {loading ? (
+            <div className="space-y-2">
+              {[1, 2, 3, 4, 5].map(i => (
+                <div key={i} className="card-surface flex items-center gap-4 py-4">
+                  <div className="skeleton h-4 w-2/3" />
+                  <div className="skeleton ml-auto h-4 w-16" />
+                </div>
+              ))}
+            </div>
+          ) : cards.length === 0 ? (
             <EmptyState
               title="这个课程还没有卡片"
               hint="导入课件让 AI 生成，或点上方「手动补卡」。"
@@ -215,7 +236,40 @@ export function CoursePage() {
             )}
           </div>
           <CourseInsights courseId={courseId} />
-          <div className="flex justify-end">
+          <div className="grid grid-cols-2 gap-4">
+            <TrendChart data={trend} />
+            <div className="card-surface">
+              <h3 className="mb-1 text-sm font-medium text-ink">章节掌握度对比</h3>
+              <p className="mb-4 text-xs text-sub">从最薄弱的章节开始复习</p>
+              {chapterStats.length === 0 ? (
+                <div className="flex h-32 items-center justify-center text-sm text-sub">暂无已测卡片</div>
+              ) : (
+                <div className="space-y-2">
+                  {chapterStats.map(ch => (
+                    <div key={ch.chapter} className="flex items-center gap-3">
+                      <span className="w-28 truncate text-xs text-sub" title={ch.chapter}>{ch.chapter}</span>
+                      <div className="h-3 flex-1 overflow-hidden rounded bg-bg">
+                        <div className={`h-full ${ch.avg < 60 ? 'bg-danger' : ch.avg < 80 ? 'bg-warn' : 'bg-primary'}`}
+                          style={{ width: `${ch.avg}%` }} />
+                      </div>
+                      <span className="w-10 text-right text-xs text-sub">{ch.avg}%</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+          <div className="flex justify-between">
+            <div className="flex items-center gap-2 text-xs text-sub">
+              <CalendarDays size={14} />
+              <input type="date" className="rounded border border-line bg-surface px-2 py-1 text-xs text-ink"
+                value={course.exam_date ? new Date(course.exam_date).toISOString().slice(0, 10) : ''}
+                onChange={e => {
+                  const v = e.target.value ? new Date(e.target.value).getTime() : undefined
+                  void db.courses.update(courseId, { exam_date: v }).then(reload)
+                }} />
+              <span>考试日期</span>
+            </div>
             <button className="btn-secondary" onClick={() => exportCardsCSV(course, cards)}>
               <Download size={15} strokeWidth={1.8} /> 导出复习清单（CSV，可导 Anki）
             </button>

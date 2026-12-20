@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
-  ArrowRight, CalendarCheck2, Database, FileUp, Flame, Layers, Plus, Sparkles, Trash2, TrendingUp, Trophy,
+  ArrowRight, CalendarCheck2, CalendarDays, Clock3, Database, FileUp, Flame, Layers,
+  Plus, Sparkles, Target, Trash2, TrendingUp, Trophy,
 } from 'lucide-react'
 import { db, notifyDataChanged, subscribeDataChanged } from '../db/db'
 import { seedDemoData } from '../db/seed'
@@ -9,8 +10,11 @@ import {
   getReviewTrend, getStudyPlan, getTodayStats,
   type StudyPlan, type TodayStats, type TrendPoint,
 } from '../services/study'
+import { dailyReviewCounts, studyStreak, dueCards } from '../services/stats'
 import { EmptyState, Spinner } from '../components/common'
 import { StudyTrend } from '../components/StudyTrend'
+import { Heatmap } from '../components/Heatmap'
+import { useSettings } from '../store/SettingsContext'
 import type { Course } from '../types'
 
 const COLORS = ['#2F6B4F', '#B07D2B', '#5B6C9F', '#9F5B77', '#5B9F7A', '#8A6B4F']
@@ -21,6 +25,7 @@ interface CourseStat {
   mastered: number
   tested: number
   avg: number | null
+  due: number
 }
 
 const STAT_TONES: Record<'primary' | 'danger' | 'warn', string> = {
@@ -33,7 +38,7 @@ function OverviewStat({ icon, label, value, sub, tone }: {
   icon: ReactNode; label: string; value: string | number; sub?: string; tone: 'primary' | 'danger' | 'warn'
 }) {
   return (
-    <div className="flex items-start gap-3 rounded-card border border-line bg-white p-4">
+    <div className="flex items-start gap-3 rounded-card border border-line bg-surface p-4">
       <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-card ${STAT_TONES[tone]}`}>
         {icon}
       </span>
@@ -46,17 +51,29 @@ function OverviewStat({ icon, label, value, sub, tone }: {
   )
 }
 
+function daysUntil(ts?: number): string | null {
+  if (!ts) return null
+  const d = Math.ceil((ts - Date.now()) / 86400000)
+  if (d < 0) return '已结束'
+  if (d === 0) return '就是今天'
+  return `还有 ${d} 天`
+}
+
 export function Home() {
   const [courses, setCourses] = useState<(Course & CourseStat)[]>([])
   const [loaded, setLoaded] = useState(false)
   const [today, setToday] = useState<TodayStats | null>(null)
   const [plan, setPlan] = useState<StudyPlan | null>(null)
   const [trend, setTrend] = useState<TrendPoint[]>([])
+  const [heatmap, setHeatmap] = useState<Awaited<ReturnType<typeof dailyReviewCounts>>>([])
+  const [streak, setStreak] = useState(0)
   const [showCreate, setShowCreate] = useState(false)
   const [name, setName] = useState('')
   const [term, setTerm] = useState('2026 秋季学期')
+  const [examDate, setExamDate] = useState('')
   const [color, setColor] = useState(COLORS[0])
   const navigate = useNavigate()
+  const { theme } = useSettings()
 
   const refresh = async () => {
     const now = Date.now()
@@ -72,17 +89,22 @@ export function Home() {
         mastered: tested.filter(x => (x.mastery ?? 0) >= 80).length,
         tested: tested.length,
         avg: tested.length ? Math.round(totalMastery / tested.length) : null,
+        due: (await dueCards(c.id)).length,
       }
     }))
-    const [nextToday, nextPlan, nextTrend] = await Promise.all([
+    const [nextToday, nextPlan, nextTrend, nextHeatmap, nextStreak] = await Promise.all([
       getTodayStats(now),
       getStudyPlan(now),
       getReviewTrend(undefined, 7, now),
+      dailyReviewCounts(),
+      studyStreak(),
     ])
     setCourses(withStats)
     setToday(nextToday)
     setPlan(nextPlan)
     setTrend(nextTrend)
+    setHeatmap(nextHeatmap)
+    setStreak(nextStreak)
     setLoaded(true)
   }
 
@@ -95,6 +117,7 @@ export function Home() {
     if (!name.trim()) return
     const id = await db.courses.add({
       name: name.trim(), term: term.trim(), color, created_at: Date.now(),
+      exam_date: examDate ? new Date(examDate).getTime() : undefined,
     })
     notifyDataChanged()
     navigate(`/course/${id}/import`)
@@ -106,7 +129,7 @@ export function Home() {
     await db.transaction('rw', [db.courses, db.materials, db.parse_jobs, db.cards, db.review_logs, db.quiz_sessions, db.quiz_items], async () => {
       const cardIds = (await db.cards.where('course_id').equals(cid).toArray()).map(x => x.id!)
       const sessionIds = (await db.quiz_sessions.where('course_id').equals(cid).toArray()).map(x => x.id!)
-      const matIds = (await db.materials.where('course_id').equals(cid).primaryKeys())
+      const matIds = await db.materials.where('course_id').equals(cid).primaryKeys()
       await Promise.all([
         db.courses.delete(cid),
         db.materials.where('course_id').equals(cid).delete(),
@@ -140,17 +163,20 @@ export function Home() {
   const trendTotal = trend.reduce((sum, d) => sum + d.count, 0)
   const trendCorrect = trend.reduce((sum, d) => sum + d.correct, 0)
   const trendAccuracy = trendTotal ? Math.round((trendCorrect / trendTotal) * 100) : 0
+  const hour = new Date().getHours()
+  const greet = hour < 6 ? '夜深了' : hour < 11 ? '早上好' : hour < 14 ? '中午好' : hour < 18 ? '下午好' : '晚上好'
 
   return (
     <div className="mx-auto max-w-5xl px-8 py-8">
-      <header className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-semibold text-ink">课程库</h1>
-          <p className="mt-0.5 text-sm text-sub">把一学期的课件变成能背、能测、能补的复习包</p>
+      <header className="mb-6 flex items-start justify-between">
+        <div className="animate-fade-in">
+          <h1 className="text-2xl font-semibold tracking-tight text-ink">{greet}，开始今天的复习 <span className="text-primary">·</span></h1>
+          <p className="mt-1 text-sm text-sub">
+            {theme === 'dark' ? '夜间模式已开启，长时间看卡片更护眼。' : '把课件变成能背、能测、能补的复习包。'}
+          </p>
         </div>
         <button className="btn-primary" onClick={() => setShowCreate(true)}>
-          <FileUp size={16} strokeWidth={1.8} />
-          导入课件
+          <FileUp size={16} strokeWidth={1.8} /> 导入课件
         </button>
       </header>
 
@@ -162,8 +188,7 @@ export function Home() {
           hint="支持文本型 PDF（PPT 请先另存为 PDF）。也可以先载入示例数据体验完整流程。"
           action={
             <button className="btn-secondary" onClick={() => void loadDemo()}>
-              <Database size={15} strokeWidth={1.8} />
-              载入示例数据
+              <Database size={15} strokeWidth={1.8} /> 载入示例数据
             </button>
           }
         />
@@ -228,7 +253,29 @@ export function Home() {
             <OverviewStat icon={<Layers size={19} strokeWidth={1.8} />} label="卡片总数" value={totalCards} sub={`${courses.length} 门课程`} tone="primary" />
             <OverviewStat icon={<Trophy size={19} strokeWidth={1.8} />} label="已掌握" value={totalMastered} sub={totalCards ? `占全部卡片 ${Math.round((totalMastered / Math.max(1, totalCards)) * 100)}%` : '掌握度达到 80%'} tone="primary" />
             <OverviewStat icon={<Flame size={19} strokeWidth={1.8} />} label="待巩固" value={totalWeak} sub="掌握度低于 60%" tone="danger" />
-            <OverviewStat icon={<CalendarCheck2 size={19} strokeWidth={1.8} />} label="连续学习" value={`${today?.streak ?? 0} 天`} sub={reviewed > 0 ? `今日已复习 ${reviewed} 张` : '今天还没开始复习'} tone="warn" />
+            <OverviewStat icon={<CalendarCheck2 size={19} strokeWidth={1.8} />} label="连续学习" value={`${streak} 天`} sub={reviewed > 0 ? `今日已复习 ${reviewed} 张` : '今天还没开始复习'} tone="warn" />
+          </div>
+
+          {/* 复习热力图 + 快捷开始 */}
+          <div className="mb-8 grid grid-cols-3 gap-4">
+            <div className="col-span-2"><Heatmap data={heatmap} /></div>
+            <div className="card-surface flex flex-col justify-between">
+              <div>
+                <p className="mb-3 flex items-center gap-2 text-sm font-medium text-ink"><Clock3 size={16} className="text-primary" /> 快捷开始</p>
+                <div className="space-y-2">
+                  <button className="btn-secondary w-full justify-start" onClick={() => navigate('/weak')}>
+                    <Flame size={15} strokeWidth={1.8} /> 进入薄弱队列
+                    {totalWeak > 0 && <span className="ml-auto tag bg-danger/10 text-danger">{totalWeak}</span>}
+                  </button>
+                  {courses[0] && (
+                    <button className="btn-secondary w-full justify-start" onClick={() => navigate(`/course/${courses[0].id}/quiz`)}>
+                      <Target size={15} strokeWidth={1.8} /> 抽卡自测 5 题
+                    </button>
+                  )}
+                </div>
+              </div>
+              <p className="mt-4 text-xs text-sub">提示：按 <kbd>Ctrl</kbd> + <kbd>K</kbd> 可全局搜索卡片</p>
+            </div>
           </div>
 
           <div className="mb-3 mt-8 flex items-center justify-between">
@@ -236,53 +283,58 @@ export function Home() {
             <span className="text-xs text-sub">共 {courses.length} 门 · 点击课程查看卡片与统计</span>
           </div>
           <div className="grid grid-cols-2 gap-4">
-            {courses.map(c => (
-              <div key={c.id} className="group card-surface relative flex flex-col p-5 transition-shadow hover:shadow-sm">
-                <span className="absolute bottom-5 left-0 top-5 w-1 rounded-r-full" style={{ background: c.color }} />
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0 pl-2">
-                    <Link to={`/course/${c.id}`} className="block truncate text-base font-medium text-ink hover:text-primary">
-                      {c.name}
+            {courses.map(c => {
+              const left = daysUntil(c.exam_date)
+              const urgent = left && (left === '就是今天' || /^还有 [0-7] 天$/.test(left))
+              return (
+                <div key={c.id} className="group card-surface relative flex flex-col p-5 transition-shadow hover:shadow-sm">
+                  <span className="absolute bottom-5 left-0 top-5 w-1 rounded-r-full" style={{ background: c.color }} />
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 pl-2">
+                      <Link to={`/course/${c.id}`} className="block truncate text-base font-medium text-ink hover:text-primary">
+                        {c.name}
+                      </Link>
+                      <p className="mt-0.5 text-xs text-sub">{c.term} · {c.cards} 张卡片</p>
+                    </div>
+                    <button
+                      className="shrink-0 rounded-card p-1 text-sub opacity-0 transition-all hover:bg-danger/10 hover:text-danger focus:opacity-100 group-hover:opacity-100"
+                      onClick={() => void remove(c)}
+                      title="删除课程"
+                      aria-label={`删除课程 ${c.name}`}
+                    >
+                      <Trash2 size={16} strokeWidth={1.8} />
+                    </button>
+                  </div>
+
+                  <div className="mt-4 pl-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-sub">平均掌握度</span>
+                      <span className="font-medium text-ink">{c.avg === null ? '暂无记录' : `${c.avg}%`}</span>
+                    </div>
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line">
+                      <div className="h-full rounded-full transition-all duration-500" style={{ width: `${c.avg ?? 0}%`, background: c.color }} />
+                    </div>
+                  </div>
+
+                  <div className="mt-4 flex flex-wrap items-center gap-2 pl-2 text-xs">
+                    {c.tested > 0 ? (
+                      <>
+                        <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-primary">已掌握 {c.mastered}</span>
+                        {c.weak > 0 && <span className="rounded-full bg-danger/10 px-2.5 py-0.5 text-danger">待巩固 {c.weak}</span>}
+                        {c.due > 0 && <span className="rounded-full bg-warn/10 px-2.5 py-0.5 text-warn">待复习 {c.due}</span>}
+                      </>
+                    ) : (
+                      <span className="rounded-full bg-line/60 px-2.5 py-0.5 text-sub">尚未测试</span>
+                    )}
+                    {left && <span className={`tag flex items-center gap-1 ${urgent ? 'bg-danger/10 text-danger' : 'bg-line/50 text-sub'}`}><CalendarDays size={12} /> 考试{left}</span>}
+                    <span className="flex-1" />
+                    <Link to={`/course/${c.id}`} className="inline-flex items-center gap-1 font-medium text-primary hover:underline hover:underline-offset-2">
+                      进入课程 <ArrowRight size={13} strokeWidth={1.9} />
                     </Link>
-                    <p className="mt-0.5 text-xs text-sub">{c.term} · {c.cards} 张卡片</p>
-                  </div>
-                  <button
-                    className="shrink-0 rounded-card p-1 text-sub opacity-0 transition-all hover:bg-danger/10 hover:text-danger focus:opacity-100 group-hover:opacity-100"
-                    onClick={() => void remove(c)}
-                    title="删除课程"
-                    aria-label={`删除课程 ${c.name}`}
-                  >
-                    <Trash2 size={16} strokeWidth={1.8} />
-                  </button>
-                </div>
-
-                <div className="mt-4 pl-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-sub">平均掌握度</span>
-                    <span className="font-medium text-ink">{c.avg === null ? '暂无记录' : `${c.avg}%`}</span>
-                  </div>
-                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line">
-                    <div className="h-full rounded-full transition-all duration-500" style={{ width: `${c.avg ?? 0}%`, background: c.color }} />
                   </div>
                 </div>
-
-                <div className="mt-4 flex items-center gap-2 pl-2 text-xs">
-                  {c.tested > 0 ? (
-                    <>
-                      <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-primary">已掌握 {c.mastered}</span>
-                      {c.weak > 0 && <span className="rounded-full bg-danger/10 px-2.5 py-0.5 text-danger">待巩固 {c.weak}</span>}
-                      {c.weak === 0 && <span className="rounded-full bg-bg px-2.5 py-0.5 text-sub">已测 {c.tested} 张</span>}
-                    </>
-                  ) : (
-                    <span className="rounded-full bg-line/60 px-2.5 py-0.5 text-sub">尚未测试</span>
-                  )}
-                  <span className="flex-1" />
-                  <Link to={`/course/${c.id}`} className="inline-flex items-center gap-1 font-medium text-primary hover:underline hover:underline-offset-2">
-                    进入课程 <ArrowRight size={13} strokeWidth={1.9} />
-                  </Link>
-                </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
 
           <section className="card-surface mt-6">
@@ -306,16 +358,22 @@ export function Home() {
 
       {showCreate && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-[2px]" onClick={() => setShowCreate(false)}>
-          <div className="w-[420px] card-surface space-y-4" onClick={e => e.stopPropagation()}>
+          <div className="w-[440px] card-surface space-y-4" onClick={e => e.stopPropagation()}>
             <h2 className="text-base font-semibold">新建课程</h2>
             <div>
               <label className="mb-1 block text-sm text-sub">课程名称</label>
               <input className="input-base" autoFocus value={name} onChange={e => setName(e.target.value)}
                 placeholder="如：微观经济学" onKeyDown={e => e.key === 'Enter' && void create()} />
             </div>
-            <div>
-              <label className="mb-1 block text-sm text-sub">学期</label>
-              <input className="input-base" value={term} onChange={e => setTerm(e.target.value)} />
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-sm text-sub">学期</label>
+                <input className="input-base" value={term} onChange={e => setTerm(e.target.value)} />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm text-sub">考试日期（可选）</label>
+                <input type="date" className="input-base" value={examDate} onChange={e => setExamDate(e.target.value)} />
+              </div>
             </div>
             <div>
               <label className="mb-1 block text-sm text-sub">课程色</label>
@@ -330,8 +388,7 @@ export function Home() {
             <div className="flex justify-end gap-2 pt-2">
               <button className="btn-ghost" onClick={() => setShowCreate(false)}>取消</button>
               <button className="btn-primary" disabled={!name.trim()} onClick={() => void create()}>
-                <Plus size={15} strokeWidth={1.8} />
-                创建并导入课件
+                <Plus size={15} strokeWidth={1.8} /> 创建并导入课件
               </button>
             </div>
           </div>

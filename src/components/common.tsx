@@ -4,7 +4,7 @@ import type { Card } from '../types'
 
 export function EmptyState({ title, hint, action }: { title: string; hint?: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-card border border-dashed border-line bg-white/60 px-6 py-16 text-center">
+    <div className="flex flex-col items-center justify-center rounded-card border border-dashed border-line bg-surface/60 px-6 py-16 text-center">
       <FileQuestion size={40} strokeWidth={1.4} className="mb-4 text-sub" />
       <p className="text-base font-medium text-ink">{title}</p>
       {hint && <p className="mt-1 text-sm text-sub">{hint}</p>}
@@ -40,7 +40,7 @@ export function MasteryBar({ mastery }: { mastery: number | null }) {
 
 export function StatTile({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
   return (
-    <div className="rounded-card border border-line bg-white p-4">
+    <div className="rounded-card border border-line bg-surface p-4">
       <p className="text-xs text-sub">{label}</p>
       <p className="mt-1 text-2xl font-semibold text-ink">{value}</p>
       {sub && <p className="mt-0.5 text-xs text-sub">{sub}</p>}
