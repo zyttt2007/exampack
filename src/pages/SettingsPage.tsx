@@ -15,7 +15,7 @@ const FONT_SCALES = [
 const DAILY_GOALS = [10, 20, 30, 50]
 
 const PRESETS = [
-  { label: 'DeepSeek', baseURL: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
+  { label: 'DeepSeek', baseURL: 'https://api.deepseek.com', model: 'deepseek-flash' },
   { label: 'OpenAI', baseURL: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
   { label: 'Moonshot', baseURL: 'https://api.moonshot.cn/v1', model: 'moonshot-v1-8k' },
 ]
@@ -29,9 +29,9 @@ const THEMES: { key: ThemeMode; label: string; icon: React.ReactNode }[] = [
 /** 设置页：API Key、模型、生成档位、字号、数据备份导出 */
 export function SettingsPage() {
   const { llm, fontScale, dailyGoal, theme, setTheme, accent, setAccent, reload } = useSettings()
-  const [baseURL, setBaseURL] = useState(llm?.baseURL ?? 'https://api.deepseek.com/v1')
+  const [baseURL, setBaseURL] = useState(llm?.baseURL ?? 'https://api.deepseek.com')
   const [apiKey, setApiKey] = useState(llm?.apiKey ?? '')
-  const [model, setModel] = useState(llm?.model ?? 'deepseek-chat')
+  const [model, setModel] = useState(llm?.model ?? 'deepseek-flash')
   const [tier, setTier] = useState<'fast' | 'standard'>(llm?.tier ?? 'fast')
   const [saving, setSaving] = useState(false)
   const [testing, setTesting] = useState<'idle' | 'ok' | 'fail' | 'loading'>('idle')
@@ -88,7 +88,7 @@ export function SettingsPage() {
         </div>
         <div>
           <label className="mb-1 block text-sm text-sub">API 地址（Base URL）</label>
-          <input className="input-base" value={baseURL} onChange={e => setBaseURL(e.target.value)} placeholder="https://api.deepseek.com/v1" />
+          <input className="input-base" value={baseURL} onChange={e => setBaseURL(e.target.value)} placeholder="https://api.deepseek.com" />
         </div>
         <div>
           <label className="mb-1 block text-sm text-sub">API Key</label>
