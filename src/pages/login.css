@@ -23,11 +23,13 @@
   display:flex; align-items:center; justify-content:center;
   overflow:hidden; -webkit-font-smoothing:antialiased;
 }
-.login-root *,.login-root *::before,.login-root *::after{box-sizing:border-box}
-.login-root,.login-root h1{font-weight:300}
-.login-root button,.login-root input{font:inherit;color:inherit;background:none;border:none;outline:none}
-.login-root button{cursor:pointer}
-.login-root a{color:inherit;text-decoration:none}
+/* 重置规则一律放进 :where()，把优先级降到最低，避免盖掉后面 .lg-* 的背景/边框/颜色 */
+.login-root{font-weight:400}
+.login-root h1{font-weight:300}
+:where(.login-root *){box-sizing:border-box}
+:where(.login-root button,.login-root input){font:inherit;color:inherit;background:none;border:none;outline:none}
+:where(.login-root button){cursor:pointer}
+:where(.login-root a){color:inherit;text-decoration:none}
 
 /* ---------- 舞台缩放（小窗口等比收） ---------- */
 .lg-stage{transform:scale(var(--lg-fit,1));transform-origin:center center}

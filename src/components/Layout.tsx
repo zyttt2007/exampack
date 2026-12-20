@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { BookOpenCheck, CalendarCheck2, Clock3, Flame, GraduationCap, Search, Settings, Database, Moon, Sun, Laptop, LogOut } from 'lucide-react'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { BookOpenCheck, CalendarCheck2, Clock3, Flame, GraduationCap, Search, Settings, Database, Moon, Sun, Laptop, LogOut, Orbit } from 'lucide-react'
 import { db, subscribeDataChanged } from '../db/db'
 import { seedDemoData } from '../db/seed'
 import { countDueCards } from '../services/study'
@@ -43,6 +43,7 @@ export function Layout() {
   const [dueCount, setDueCount] = useState(0)
   const [keyword, setKeyword] = useState('')
   const navigate = useNavigate()
+  const location = useLocation()
   const { llm, theme, setTheme } = useSettings()
   const { email, isGuest, logout } = useAuth()
 
@@ -109,6 +110,7 @@ export function Layout() {
 
         <nav className="mt-2 space-y-1 px-4">
           <NavItem to="/" icon={<GraduationCap size={17} strokeWidth={1.8} />} label="课程库" end />
+          <NavItem to="/map" icon={<Orbit size={17} strokeWidth={1.8} />} label="知识星图" />
           <NavItem to="/today" icon={<Clock3 size={17} strokeWidth={1.8} />} label="学习仪表盘" />
           <NavItem to="/review" icon={<CalendarCheck2 size={17} strokeWidth={1.8} />} label="今日复习" badge={dueCount || undefined} badgeTone="primary" />
           <NavItem to="/weak" icon={<Flame size={17} strokeWidth={1.8} />} label="薄弱队列" badge={weakCount || undefined} />
@@ -167,7 +169,10 @@ export function Layout() {
       </aside>
 
       <main className="flex-1 overflow-y-auto bg-bg">
-        <Outlet />
+        {/* 以路径为 key：切换页面时重挂载并播放淡入上浮动画（已适配降低动态偏好） */}
+        <div key={location.pathname} className="animate-reveal">
+          <Outlet />
+        </div>
       </main>
     </div>
   )

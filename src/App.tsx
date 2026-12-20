@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from './store/AuthContext'
 import { Layout } from './components/Layout'
 import { Home } from './pages/Home'
 import { Login } from './pages/Login'
+import { StarMap } from './pages/StarMap'
 import { ImportWizard } from './pages/ImportWizard'
 import { CoursePage } from './pages/CoursePage'
 import { CardDetail } from './pages/CardDetail'
@@ -33,6 +34,7 @@ function AuthGate() {
         <Routes>
           <Route element={<Layout />}>
             <Route path="/" element={<Home />} />
+            <Route path="/map" element={<StarMap />} />
             <Route path="/review" element={<TodayReview />} />
             <Route path="/course/:id" element={<CoursePage />} />
             <Route path="/course/:id/import" element={<ImportWizard />} />

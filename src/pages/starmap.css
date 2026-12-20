@@ -1,0 +1,30 @@
+/* ============================================================
+   知识星图：画布交互与图例样式（作用域 sm- 前缀）
+   ============================================================ */
+.sm-canvas{
+  display:block;width:100%;height:100%;
+  touch-action:none; /* 拖拽旋转时阻止页面滚动 */
+  cursor:grab;
+}
+.sm-canvas.sm-hover{cursor:pointer}
+.sm-canvas.sm-drag{cursor:grabbing}
+
+/* 图例色点：带一圈缓慢扩散的光环，呼应画布里的呼吸光环 */
+.sm-dot{
+  position:relative;display:inline-block;
+  width:9px;height:9px;border-radius:50%;flex:none;
+}
+.sm-dot::after{
+  content:"";position:absolute;inset:-4px;border-radius:50%;
+  border:1px solid currentColor;opacity:.45;
+  animation:sm-pulse 1.8s ease-out infinite;
+}
+@keyframes sm-pulse{
+  0%{transform:scale(.5);opacity:.6}
+  100%{transform:scale(1.5);opacity:0}
+}
+
+/* 降低动态偏好：光环静止，功能照常可用 */
+@media (prefers-reduced-motion:reduce){
+  .sm-dot::after{animation:none;transform:scale(1);opacity:.25}
+}

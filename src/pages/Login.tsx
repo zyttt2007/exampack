@@ -372,17 +372,9 @@ export function Login() {
                   ? <span className="lg-spinner" />
                   : phase === 'locked' ? `已锁定 ${lockLeft}s` : '登录'}
               </button>
-              <button type="button" className="lg-btn lg-btn-ghost"
-                onClick={() => showBubble('演示版：Google 登录未接入', 1800)}>
-                使用 Google 登录
-              </button>
               <div className="lg-divider">演示账号：任意邮箱 + 密码 123456 即成功</div>
 
               <div className="lg-footlinks">
-                <div className="lg-link-row">
-                  <span>还没有账号？</span>
-                  <a href="#" onClick={e => { e.preventDefault(); showBubble('演示版：注册未开放，可直接本地开始', 2200) }}>注册</a>
-                </div>
                 <div className="lg-link-row">
                   <span>不想登录？</span>
                   <button type="button" className="lg-offline" onClick={() => auth.loginAsGuest()}>
