@@ -9,4 +9,4 @@ dev.log
 coverage/
 .preview/
 release/
-release-desktop/
+release-*/
