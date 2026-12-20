@@ -56,7 +56,11 @@ function llmProxy(): Plugin {
   }
 }
 
+// 部署沙箱注入 PORT 并要求绑定 0.0.0.0；allowedHosts 允许反向代理域名访问 Vite
+const deployPort = Number(process.env.PORT) || 3000
+
 export default defineConfig({
   plugins: [react(), llmProxy()],
-  server: { port: 3000, strictPort: false },
+  server: { port: deployPort, host: '0.0.0.0', allowedHosts: true, strictPort: false },
+  preview: { port: deployPort, host: '0.0.0.0', allowedHosts: true, strictPort: false },
 })
