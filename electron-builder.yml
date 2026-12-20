@@ -1,0 +1,32 @@
+appId: com.exampack.desktop
+productName: ExamPack考前复习包
+copyright: Copyright © 2026 ExamPack
+
+# 直接复用 npm 安装时下载的 Electron 运行时，避免打包器再次下载/解压触发沙箱批量删除限制
+electronDist: node_modules/electron/dist
+
+directories:
+  output: release-desktop
+
+files:
+  - dist/**/*
+  - electron/**/*
+  - package.json
+
+asar: true
+
+win:
+  target:
+    - nsis
+    - portable
+  artifactName: ExamPack-Setup-${version}.${ext}
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: ExamPack考前复习包
+
+portable:
+  artifactName: ExamPack-Portable-${version}.${ext}

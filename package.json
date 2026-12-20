@@ -2,13 +2,18 @@
   "name": "exampack",
   "private": true,
   "version": "0.1.0",
-  "description": "考前复习包 ExamPack —— 课件变卡片，能背能测能补（Web 版，后续套 Electron 壳）",
+  "description": "考前复习包 ExamPack —— 课件变卡片，能背能测能补（Web 版 + Electron 桌面版）",
+  "author": "ExamPack",
   "type": "module",
+  "main": "electron/main.cjs",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "electron:dev": "electron .",
+    "electron:pack": "npm run build && electron-builder --dir",
+    "electron:dist": "npm run build && electron-builder --win"
   },
   "dependencies": {
     "dexie": "^4.0.10",
@@ -27,6 +32,8 @@
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.15",
     "typescript": "^5.6.3",
-    "vite": "^5.4.11"
+    "vite": "^5.4.11",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
   }
 }

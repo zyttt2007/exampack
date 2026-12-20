@@ -7,3 +7,6 @@ dev.log
 .DS_Store
 .vite/
 coverage/
+.preview/
+release/
+release-desktop/

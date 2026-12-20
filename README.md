@@ -1,6 +1,6 @@
-# ExamPack 考前复习包（Web 版）
+# ExamPack 考前复习包（Web 版 + 桌面版）
 
-把一学期的课件丢进去，自动变成能背、能测、能补的复习包。本仓库是 **Web 版**（先网页、后软件路线的第一阶段），桌面版（Electron + SQLite）将复用全部前端代码。
+把一学期的课件丢进去，自动变成能背、能测、能补的复习包。同一套 React + Vite 前端同时提供 **Web 版**与 **Electron 桌面安装包**；桌面版复用全部前端代码与 Dexie/IndexedDB 数据层，SQLite 迁移留作后续阶段。
 
 ## 快速开始
 
@@ -8,8 +8,17 @@
 npm install
 npm run dev        # http://localhost:3000
 npm run typecheck  # 类型检查
-npm run build      # 产出静态文件
+npm run build      # 产出静态文件 dist/
 ```
+
+桌面版：
+
+```bash
+npm run electron:dev    # 本地启动 Electron 壳（需先 npm run build）
+npm run electron:dist   # 打包 Windows 安装包与便携版到 release-desktop/
+```
+
+`electron/main.cjs` 在本机 `127.0.0.1` 随机端口起一个本地 HTTP 服务：静态托管 `dist/`，并把 `/api/llm/*` 用主进程 `http/https` 转发到用户配置的 OpenAI 兼容端点（沿用 `x-llm-base` 约定）。因此 HashRouter、IndexedDB、登录态、AI 代理在桌面版与 Web 版行为一致。`electron-builder.yml` 直接复用 `node_modules/electron/dist`，避免重复下载 Electron 运行时。
 
 首次使用：点左侧「载入示例数据」可无 API Key 体验完整流程（卡片、自测、薄弱队列、统计）。要启用 AI 出卡/出题，去「设置」填任意 OpenAI 兼容接口（DeepSeek / OpenAI / Moonshot）的 Base URL、Key、模型名。
 
@@ -69,10 +78,17 @@ npm run build      # 产出静态文件
 | 结构可视化 | 功能结构图 / AI 流程图 双 3D 视图、自动导览、PNG 导出 | 已完成 | 导览相机环绕逐节点讲解；导出图可直接作说明文档插图 |
 | 异常与空状态 | 列表空状态、读取/接口失败提示与重试 | 已完成 | 星图数据读取失败有 `ErrorBanner` 重试 |
 | 数据 | IndexedDB 八表、备份导出、清空 | 已完成 | 关掉再开数据仍在；不上传云端 |
-| 桌面安装包 | Electron + SQLite 打包 | 未完成 | 见「网页 → 桌面迁移路径」；当前是 Web 版，指南要求的安装包尚未交付 |
+| 桌面安装包 | Electron 壳 + NSIS 安装版 / 便携版 | 已完成 | `release-desktop/` 产出 `ExamPack-Setup-0.1.0.exe` 与 `ExamPack-Portable-0.1.0.exe`；主进程本地 HTTP 服务 + LLM 代理，前端与数据层零改动 |
 | 演示视频 / 作品说明文档 | 3 分钟视频、十板块文档 | 未完成 | 需本人录制与撰写；星图导出图可作插图 |
 
 ## 迭代记录
+
+**第五轮（桌面安装包：Web 应用发布为本地软件）**
+- 改了什么：新增 `electron/main.cjs`（BrowserWindow + 本地 HTTP 服务 + `/api/llm` 主进程代理）、`electron-builder.yml`（NSIS 安装版 + portable 便携版）、`package.json` 的 `main` 与 `electron:*` 脚本，补齐 Electron / electron-builder 开发依赖
+- 为什么改：指南要求「桌面安装包」；此前 README 如实标为未完成，本轮把 Web 版封装成可安装、可离线运行的本地软件
+- 怎么做的：不改动任何前端业务代码——`dist/` 由 vite build 产出后由主进程静态托管；HashRouter 与 Dexie/IndexedDB 在 `http://127.0.0.1:<随机端口>` 下与 Web 版完全一致；`x-llm-base` 代理逻辑从 Vite 中间件平移到主进程 `http/https`；渲染进程保持 `contextIsolation: true` / `nodeIntegration: false` / `sandbox: true`
+- 效果：`release-desktop/` 产出安装版与便携版 exe；`node --check` 主进程语法通过；asar 内含 `dist/index.html` 与 `electron/main.cjs`；主进程冒烟测试验证首页 200、静态资源存在、缺少 `x-llm-base` 时代理返回 400 提示
+- 构建环境注意：沙箱内 vite build 需把 `TMP`/`TEMP` 指到可写目录并显式给 `ESBUILD_BINARY_PATH`；electron-builder 需 `electronDist` 复用本地运行时、且输出到全新目录以避开批量删除保护。正常开发机无需这些额外设置
 
 **第四轮（AI 流程图 + 首次引导 + 可导出结构图）**
 - 改了什么：知识星图从单一模块视图扩展为「功能结构图 / AI 流程图」双 3D 视图；AI 视图用螺旋链路画出七步流水线，绿色=代码、琥珀色（带旋转虚线环）=模型、灰色方块=人，点击节点看每一步的输入输出与失败处理；新增「自动导览」（相机环绕、每 3.2 秒讲解一个节点，适合录演示视频）与「导出 PNG」（带标题和图例，可直接放进作品说明文档）；新增首次使用引导（三步 + 一键载入示例数据，带加载/失败反馈）
@@ -98,13 +114,14 @@ npm run build      # 产出静态文件
 
 **第一轮（主线跑通）**：导入解析、卡片 CRUD、自测判分、薄弱队列、SQLite 同构八表、GitHub 首版提交。
 
-## 网页 → 桌面迁移路径（第二阶段）
+## 网页 → 桌面迁移路径
 
-1. `electron/` 主进程：创建 BrowserWindow 加载 `dist/index.html`（已用 HashRouter，file:// 可用）
-2. `src/db/db.ts` 换成 better-sqlite3 + IPC 实现（表结构同构，见 `src/types.ts`）
-3. LLM 代理从 Vite 中间件移到主进程 `net` 模块
-4. API Key 改用 `safeStorage` 加密存储；数据放 `app.getPath('userData')`
-5. electron-builder 打包（注意 better-sqlite3 需 `@electron/rebuild` 重建，构建前确认应用进程已退出）
+**已完成（第五轮）**：`electron/` 主进程创建 BrowserWindow，加载本地 HTTP 服务托管的 `dist/index.html`；LLM 代理已从 Vite 中间件平移到主进程 `http/https`；electron-builder 产出 NSIS 安装版与便携版；静态资源、HashRouter、Dexie/IndexedDB 与 Web 版共用同一份代码。
+
+**后续阶段（不影响交付）**：
+1. `src/db/db.ts` 换成 better-sqlite3 + IPC 实现（表结构同构，见 `src/types.ts`）
+2. API Key 改用 `safeStorage` 加密存储；数据放 `app.getPath('userData')`
+3. 若引入 better-sqlite3，构建前确认应用进程已退出，并用 `@electron/rebuild` 重建原生模块
 
 ## 边界（照 LIMITATIONS 风格写死）
 
