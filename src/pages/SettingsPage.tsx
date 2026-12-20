@@ -73,7 +73,7 @@ export function SettingsPage() {
     <div className="mx-auto max-w-2xl px-8 py-8">
       <header className="mb-8">
         <h1 className="text-xl font-semibold text-ink">设置</h1>
-        <p className="mt-0.5 text-sm text-sub">AI 配置只存在本机浏览器（IndexedDB），桌面版将改用系统加密存储</p>
+        <p className="mt-0.5 text-sm text-sub">AI 配置保存在本机 IndexedDB（网页与桌面版相同），不会上传服务器；导出备份请妥善保管。</p>
       </header>
 
       <section className="card-surface mb-4 space-y-4">
@@ -190,7 +190,7 @@ export function SettingsPage() {
           </button>
         </div>
         <p className="text-xs text-sub">
-          数据全部存于本机浏览器 IndexedDB（数据库名 exampack）。换浏览器或清缓存前请先导出备份。
+          数据保存在本机 IndexedDB（数据库名 exampack，网页与桌面版相同）。换浏览器或清除应用数据前请先导出备份。
         </p>
       </section>
     </div>

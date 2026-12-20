@@ -1,4 +1,4 @@
-// 数据模型：改进方案的八张表（Web 版落在 IndexedDB/Dexie，桌面版同构映射到 SQLite）
+// 数据模型：改进方案的八张表（当前网页与桌面版均落在 IndexedDB/Dexie；SQLite 为规划中的迁移方案）
 
 export interface Course {
   id?: number

@@ -1,6 +1,6 @@
 import type { LLMConfig } from '../types'
 
-/** LLM 客户端：走 Vite 中间件 /api/llm（桌面版改走主进程 IPC，此文件接口不变） */
+/** LLM 客户端：走 /api/llm（Web 为开发/构建服务器中间件，桌面版为主进程本地 HTTP 代理），此文件接口不变 */
 
 export class LLMError extends Error {
   constructor(message: string, public retryable = true) {

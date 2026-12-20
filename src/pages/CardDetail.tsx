@@ -128,8 +128,7 @@ export function CardDetail() {
                 {card.source_excerpt && (
                   <div className="mt-4 rounded-card bg-bg p-4">
                     <p className="mb-1 flex items-center gap-1.5 text-xs text-sub">
-                      <BookOpen size={13} strokeWidth={1.8} /> 原文对照（{card.page_number ? `第 ${card.page_number} 页` : '来源页'}
-                      ，桌面版支持点开回看原页）
+                      <BookOpen size={13} strokeWidth={1.8} /> 原文对照（{card.page_number ? `第 ${card.page_number} 页` : '来源页'}）
                     </p>
                     <p className="text-sm leading-relaxed text-sub">{card.source_excerpt}</p>
                   </div>

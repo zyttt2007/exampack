@@ -4,8 +4,8 @@ import type {
 } from '../types'
 
 /**
- * 存储层说明（迁移路线）：
- * Web 阶段 = Dexie/IndexedDB；桌面阶段 = better-sqlite3（主进程）+ IPC。
+ * 存储层说明（迁移路线，尚未实施）：
+ * 当前网页与桌面版均为 Dexie/IndexedDB；未来可迁移到 better-sqlite3（主进程）+ IPC。
  * 所有业务代码只依赖本文件导出的函数与类型，替换实现时上层不动。
  */
 class ExamDB extends Dexie {
@@ -102,7 +102,7 @@ export async function exportBackupJSON(): Promise<string> {
     quiz_sessions: await db.quiz_sessions.toArray(),
     quiz_items: await db.quiz_items.toArray(),
     review_logs: await db.review_logs.toArray(),
-    // 注意：settings 含 API Key，导出时提示用户私密保存（桌面版将用 safeStorage 加密）
+    // 注意：settings 含 API Key，导出文件为明文，请私密保存（当前版本未做加密存储）
     settings: await db.settings.toArray(),
   }
   return JSON.stringify(dump, null, 2)

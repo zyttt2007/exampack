@@ -36,7 +36,7 @@ npm run electron:dist   # 打包 Windows 安装包与便携版到 release-deskto
 - React 18 + TypeScript + Vite + Tailwind（视觉规范：深绿 #2F6B4F / 背景 #FAF9F6 / 15px 行高 1.7 / 圆角 12 / 8 的倍数间距 / lucide 线性图标）
 - 数据：Dexie (IndexedDB) 八张表 `courses / materials / parse_jobs / cards / quiz_sessions / quiz_items / review_logs / settings`，全部业务只经 `src/db` 访问数据——桌面版换 better-sqlite3 时上层不动
 - PDF 解析：pdfjs-dist 逐页提取，`<50` 字判疑似扫描页（不做 OCR）
-- AI：OpenAI 兼容 chat/completions，走 Vite 中间件 `/api/llm` 代理（规避 CORS 与密钥暴露；桌面版改走主进程 IPC）
+- AI：OpenAI 兼容 chat/completions，走 `/api/llm` 代理（规避 CORS 与密钥暴露；Web 版为开发/构建服务器中间件，桌面版为主进程本地 HTTP 代理）
 - 调度：精简 FSRS（`src/services/scheduler.ts`），掌握度 = 50%×可提取性 + 50%×近 3 次正确率；薄弱队列 = mastery<60 按 R 升序
 
 ## AI 流程设计
