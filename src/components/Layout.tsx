@@ -6,6 +6,7 @@ import { seedDemoData } from '../db/seed'
 import { countDueCards } from '../services/study'
 import type { Course } from '../types'
 import { useSettings, type ThemeMode } from '../store/SettingsContext'
+import { Onboarding } from './Onboarding'
 import { useAuth } from '../store/AuthContext'
 
 function NavItem({ to, icon, label, badge, badgeTone = 'danger', dot, end }: {
@@ -174,6 +175,9 @@ export function Layout() {
           <Outlet />
         </div>
       </main>
+
+      {/* 首次使用引导：只出现一次，可一键载入示例数据 */}
+      <Onboarding onSeeded={refresh} />
     </div>
   )
 }

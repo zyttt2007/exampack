@@ -24,7 +24,42 @@
   100%{transform:scale(1.5);opacity:0}
 }
 
+/* 图例与节点色点（背景 + 光环同色） */
+.sm-tone-primary{background:rgb(var(--c-primary));color:rgb(var(--c-primary))}
+.sm-tone-warn{background:rgb(var(--c-warn));color:rgb(var(--c-warn))}
+.sm-tone-danger{background:rgb(var(--c-danger));color:rgb(var(--c-danger))}
+.sm-tone-ink{background:rgb(var(--c-sub));color:rgb(var(--c-sub))}
+
+/* 视图切换分段控件 */
+.sm-seg{display:inline-flex;padding:3px;border:1px solid rgb(var(--c-line));border-radius:10px;background:rgb(var(--c-surface))}
+.sm-seg-btn{padding:5px 12px;border-radius:8px;font-size:12px;color:rgb(var(--c-sub));transition:color .2s,background .2s}
+.sm-seg-btn:hover{color:rgb(var(--c-ink))}
+.sm-seg-btn.is-active{background:rgb(var(--c-primary-soft));color:rgb(var(--c-primary))}
+
+/* 节点类型标签：代码 / 模型 / 人工 */
+.sm-tag{flex:none;padding:1px 6px;border-radius:5px;font-size:10px;line-height:1.5;border:1px solid transparent}
+.sm-tag-module{color:rgb(var(--c-sub));border-color:rgb(var(--c-line))}
+.sm-tag-code{color:rgb(var(--c-primary));background:rgb(var(--c-primary-soft))}
+.sm-tag-ai{color:rgb(var(--c-warn));background:rgb(var(--c-warn)/.12)}
+.sm-tag-human{color:rgb(var(--c-sub));background:rgb(var(--c-line)/.4)}
+
+/* 节点讲解卡：悬停/导览/点选时浮在画布左下角 */
+.sm-infocard{
+  position:absolute;left:16px;bottom:16px;max-width:330px;
+  pointer-events:none; /* 讲解卡只是展示，不能挡住画布拖拽与点击 */
+  padding:12px 14px;border-radius:12px;
+  border:1px solid rgb(var(--c-line));
+  background:rgb(var(--c-surface)/.94);
+  box-shadow:0 10px 30px rgb(0 0 0/.08);
+  backdrop-filter:blur(6px);
+  animation:reveal-in .22s ease-out;
+}
+
+/* 导览进行中的按钮态 */
+.btn-secondary.is-on{border-color:rgb(var(--c-primary));color:rgb(var(--c-primary))}
+
 /* 降低动态偏好：光环静止，功能照常可用 */
 @media (prefers-reduced-motion:reduce){
   .sm-dot::after{animation:none;transform:scale(1);opacity:.25}
+  .sm-infocard{animation:none}
 }

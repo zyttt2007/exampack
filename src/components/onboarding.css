@@ -1,0 +1,38 @@
+/* ============================================================
+   首次使用引导：遮罩 + 居中卡片 + 步骤依次浮入
+   ============================================================ */
+.ob-mask{
+  position:fixed;inset:0;z-index:60;
+  display:flex;align-items:center;justify-content:center;
+  padding:24px;
+  background:rgb(var(--c-ink)/.32);
+  backdrop-filter:blur(4px);
+  animation:ob-fade .25s ease-out;
+}
+.ob-card{
+  width:100%;max-width:420px;
+  padding:26px 26px 20px;
+  border-radius:18px;
+  border:1px solid rgb(var(--c-line));
+  background:rgb(var(--c-surface));
+  box-shadow:0 24px 70px rgb(0 0 0/.22);
+  animation:ob-pop .32s cubic-bezier(.22,1,.36,1);
+}
+.ob-step{
+  display:flex;gap:12px;align-items:flex-start;
+  opacity:0;transform:translateY(10px);
+  animation:ob-step-in .45s cubic-bezier(.22,1,.36,1) forwards;
+}
+.ob-step-icon{
+  flex:none;display:flex;align-items:center;justify-content:center;
+  width:34px;height:34px;border-radius:10px;
+  color:rgb(var(--c-primary));background:rgb(var(--c-primary-soft));
+}
+@keyframes ob-fade{from{opacity:0}to{opacity:1}}
+@keyframes ob-pop{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes ob-step-in{to{opacity:1;transform:translateY(0)}}
+
+@media (prefers-reduced-motion:reduce){
+  .ob-mask,.ob-card{animation:none}
+  .ob-step{opacity:1;transform:none;animation:none}
+}
