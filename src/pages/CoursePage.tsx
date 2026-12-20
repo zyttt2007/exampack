@@ -224,7 +224,7 @@ export function CoursePage() {
                 <div key={i} className="flex items-center gap-3">
                   <span className="w-20 text-xs text-sub">{i === 4 ? '80-100%' : `${i * 20}-${i * 20 + 19}%`}</span>
                   <div className="h-4 flex-1 overflow-hidden rounded bg-bg">
-                    <div className={`h-full ${i < 3 ? 'bg-danger' : i < 4 ? 'bg-warn' : 'bg-primary'}`}
+                    <div className={`h-full bar-fill ${i < 3 ? 'bg-danger' : i < 4 ? 'bg-warn' : 'bg-primary'}`}
                       style={{ width: `${stats.tested ? Math.round(n / stats.tested * 100) : 0}%` }} />
                   </div>
                   <span className="w-8 text-right text-xs text-sub">{n}</span>
@@ -249,7 +249,7 @@ export function CoursePage() {
                     <div key={ch.chapter} className="flex items-center gap-3">
                       <span className="w-28 truncate text-xs text-sub" title={ch.chapter}>{ch.chapter}</span>
                       <div className="h-3 flex-1 overflow-hidden rounded bg-bg">
-                        <div className={`h-full ${ch.avg < 60 ? 'bg-danger' : ch.avg < 80 ? 'bg-warn' : 'bg-primary'}`}
+                        <div className={`h-full bar-fill ${ch.avg < 60 ? 'bg-danger' : ch.avg < 80 ? 'bg-warn' : 'bg-primary'}`}
                           style={{ width: `${ch.avg}%` }} />
                       </div>
                       <span className="w-10 text-right text-xs text-sub">{ch.avg}%</span>

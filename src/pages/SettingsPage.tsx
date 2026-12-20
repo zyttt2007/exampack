@@ -3,7 +3,7 @@ import { Download, Trash2, Check, Sun, Moon, Laptop } from 'lucide-react'
 import { clearAllData, db, exportBackupJSON, setSetting } from '../db/db'
 import { testConnection } from '../services/llm'
 import { download } from '../services/export'
-import { useSettings, type ThemeMode } from '../store/SettingsContext'
+import { ACCENTS, useSettings, type ThemeMode } from '../store/SettingsContext'
 
 const FONT_SCALES = [
   { label: '小', value: 0.9 },
@@ -28,7 +28,7 @@ const THEMES: { key: ThemeMode; label: string; icon: React.ReactNode }[] = [
 
 /** 设置页：API Key、模型、生成档位、字号、数据备份导出 */
 export function SettingsPage() {
-  const { llm, fontScale, dailyGoal, theme, setTheme, reload } = useSettings()
+  const { llm, fontScale, dailyGoal, theme, setTheme, accent, setAccent, reload } = useSettings()
   const [baseURL, setBaseURL] = useState(llm?.baseURL ?? 'https://api.deepseek.com/v1')
   const [apiKey, setApiKey] = useState(llm?.apiKey ?? '')
   const [model, setModel] = useState(llm?.model ?? 'deepseek-chat')
@@ -133,6 +133,19 @@ export function SettingsPage() {
               {t.icon} {t.label}
             </button>
           ))}
+        </div>
+        <div className="pt-1">
+          <p className="text-sm text-sub">强调色 <span className="ml-1 text-xs">按钮、进度条、标签会一起变</span></p>
+          <div className="mt-2 flex gap-3">
+            {ACCENTS.map(a => (
+              <button key={a.hex} title={a.label} aria-label={`强调色：${a.label}`} aria-pressed={accent === a.hex}
+                onClick={() => void setAccent(a.hex)}
+                className={`h-7 w-7 rounded-full border-2 border-white shadow-soft transition-transform hover:scale-110 ${
+                  accent === a.hex ? 'scale-110 outline outline-2 outline-offset-2 outline-primary/60' : ''
+                }`}
+                style={{ background: a.hex }} />
+            ))}
+          </div>
         </div>
       </section>
 

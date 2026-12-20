@@ -33,7 +33,7 @@ export function MasteryBar({ mastery }: { mastery: number | null }) {
   const lv = masteryLevel(mastery)
   return (
     <div className="h-1.5 w-24 overflow-hidden rounded-full bg-line">
-      <div className={`h-full rounded-full ${lv.bar}`} style={{ width: `${mastery ?? 0}%` }} />
+      <div className={`h-full rounded-full bar-fill ${lv.bar}`} style={{ width: `${mastery ?? 0}%` }} />
     </div>
   )
 }

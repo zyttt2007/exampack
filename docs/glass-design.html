@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>考前复习包 · 界面设计稿</title>
+<style>
+/* ================= 基础变量 ================= */
+:root{
+  --acc:#12694F;            /* 全局强调色，唯一换色入口 */
+  --acc2:#12694F;           /* 同步换色，用于浅色底 */
+  --ink:#16302A; --ink2:#5C7670; --ink3:#8AA09B;
+  --wb:rgba(255,255,255,.20);      /* 窗口玻璃 */
+  --sb:rgba(255,255,255,.16);      /* 侧栏玻璃 */
+  --cb:rgba(255,255,255,.46);      /* 内容玻璃片 */
+  --edge:rgba(255,255,255,.7); --edge2:rgba(255,255,255,.86);
+  --hl:inset 0 1px 0 rgba(255,255,255,.9);   /* 顶部内高光 */
+  --ease:cubic-bezier(.16,1,.3,1);
+  --good:#12694F; --bad:#C8442E;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+  font-size:13px;line-height:1.45;color:var(--ink);background:#EDF4F0;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden}
+button,input,select{font:inherit;color:inherit}
+.n{font-variant-numeric:tabular-nums}
+.s{font-size:11.5px;color:var(--ink3)}
+h1,h2,h3,b{font-weight:600}
+
+/* ================= 01 底图：四团光斑 ================= */
+.bg{position:fixed;inset:0;z-index:0;overflow:hidden;background:linear-gradient(180deg,#F2F8F5,#E5EFEA)}
+.blob{position:absolute;border-radius:50%;filter:blur(70px);will-change:transform}
+.b1{width:56vw;height:56vw;left:-10vw;top:-14vw;background:radial-gradient(circle,#4FAE88 0%,#BFE3D3 42%,rgba(238,247,243,0) 70%);animation:d1 24s ease-in-out infinite}
+.b2{width:44vw;height:44vw;right:-8vw;top:4vw;background:radial-gradient(circle,#8ED1B4 0%,#DCEFE6 45%,rgba(238,247,243,0) 72%);animation:d2 28s ease-in-out infinite reverse}
+.b3{width:46vw;height:46vw;left:16vw;bottom:-16vw;background:radial-gradient(circle,#3E9B75 0%,#C9E7D9 40%,rgba(238,247,243,0) 70%);animation:d3 32s ease-in-out infinite}
+.b4{width:40vw;height:40vw;right:14vw;bottom:-6vw;background:radial-gradient(circle,#A9DCC6 0%,#E3F1EA 48%,rgba(238,247,243,0) 74%);animation:d4 36s ease-in-out infinite reverse}
+@keyframes d1{0%,100%{transform:translate(0,0) scale(1)}29%{transform:translate(3.4vw,2.2vw) scale(1.08)}61%{transform:translate(-1.6vw,3.7vw) scale(.95)}83%{transform:translate(2.6vw,-1.4vw) scale(1.03)}}
+@keyframes d2{0%,100%{transform:translate(0,0) scale(1)}23%{transform:translate(-3.2vw,2.6vw) scale(.94)}54%{transform:translate(1.2vw,-3.5vw) scale(1.07)}81%{transform:translate(-2.4vw,-1.8vw) scale(.98)}}
+@keyframes d3{0%,100%{transform:translate(0,0) scale(1)}31%{transform:translate(-3.8vw,-2.1vw) scale(1.06)}57%{transform:translate(2.3vw,-3.3vw) scale(1.11)}86%{transform:translate(-1.1vw,2.9vw) scale(.96)}}
+@keyframes d4{0%,100%{transform:translate(0,0) scale(1)}27%{transform:translate(2.9vw,-3.6vw) scale(1.09)}64%{transform:translate(-3.1vw,1.7vw) scale(.93)}}
+
+/* ================= 页面 ================= */
+.wrap{position:relative;z-index:1;max-width:1600px;margin:0 auto;padding:28px 30px 64px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.top h1{font-size:18px}
+.top .s{margin-top:2px;font-size:12px;color:var(--ink2)}
+.sw{display:flex;gap:10px;align-items:center}
+.sw span{font-size:12px;color:var(--ink3);margin-right:2px}
+.cd{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 6px rgba(22,48,42,.18);cursor:pointer;padding:0;transition:transform .2s}
+.cd:hover{transform:scale(1.12)}
+.cd.on{transform:scale(1.18);outline:2px solid var(--acc);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(2,760px);gap:26px;justify-content:center}
+@media(max-width:1600px){.grid{grid-template-columns:760px}}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}.win{width:min(760px,100%)}}
+
+/* ================= 02/03 玻璃窗口骨架 ================= */
+.win{width:760px;height:500px;border-radius:20px;overflow:hidden;display:flex;flex-direction:column;position:relative;
+  background:var(--wb);border:1px solid var(--edge);
+  backdrop-filter:blur(22px) saturate(1.2);-webkit-backdrop-filter:blur(22px) saturate(1.2);
+  box-shadow:var(--hl),0 -46px 80px -28px rgba(22,60,48,.14),0 1px 2px rgba(22,60,48,.05)}
+html.js .win{opacity:0;transform:translateY(18px)}
+html.js .win.inp{opacity:1;transform:none;transition:opacity .7s var(--ease),transform .7s var(--ease);transition-delay:calc(var(--d)*1ms)}
+html.rm .win{opacity:1;transform:none;transition:none}
+.tbar{height:28px;flex:0 0 28px;display:flex;align-items:center;gap:12px;padding:0 14px;
+  border-bottom:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.12)}
+.td{display:flex;gap:5px}
+.td i{width:6px;height:6px;border-radius:50%;background:rgba(22,48,42,.18)}
+.brand{font-size:10px;letter-spacing:.32em;color:var(--ink3);font-weight:500}
+.ttl{margin-left:auto;font-size:11px;color:var(--ink2)}
+.body{flex:1;display:flex;min-height:0}
+.side{width:150px;flex:0 0 150px;padding:14px 10px 12px;display:flex;flex-direction:column;gap:2px;
+  background:var(--sb);border-right:1px solid rgba(255,255,255,.55);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.nv{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:10px;font-size:12.5px;color:var(--ink2);
+  cursor:pointer;white-space:nowrap;border:1px solid transparent;transition:background .15s,color .15s}
+.nv:hover{background:rgba(255,255,255,.32)}
+.nv.on{background:rgba(255,255,255,.54);border-color:var(--edge2);box-shadow:var(--hl);color:var(--ink);font-weight:600}
+.nv svg{width:14px;height:14px;flex:0 0 14px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.nv .k{margin-left:auto;font-size:10px;color:#fff;background:var(--acc);border-radius:99px;padding:1px 6px;line-height:1.4}
+.stu{margin-top:auto;padding:9px 10px;border-radius:12px;background:var(--sb);border:1px solid var(--edge);box-shadow:var(--hl);font-size:11.5px;color:var(--ink2)}
+.stu b{display:block;color:var(--ink);font-size:12.5px}
+.main{flex:1;min-width:0;padding:18px 20px 16px;display:flex;flex-direction:column;overflow:hidden}
+.mh{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.mh h2{font-size:16px;line-height:1.25}
+.mh .s{margin-top:3px}
+.mh .ac{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+
+/* 内容玻璃片 */
+.c{background:var(--cb);border:1px solid var(--edge2);border-radius:13px;box-shadow:var(--hl),0 6px 18px -12px rgba(22,60,48,.25)}
+.btn{font-size:12.5px;font-weight:500;color:var(--acc);background:color-mix(in srgb,var(--acc2) 12%,#fff);
+  border:1px solid rgba(255,255,255,.85);border-radius:10px;padding:6px 12px;cursor:pointer;box-shadow:var(--hl);white-space:nowrap;
+  transition:background .15s,transform .12s}
+.btn:hover{background:color-mix(in srgb,var(--acc2) 19%,#fff)}
+.btn:active{transform:scale(.97)}
+.btn.pri{color:#fff;background:var(--acc);border-color:transparent;box-shadow:0 6px 14px -6px color-mix(in srgb,var(--acc2) 60%,transparent)}
+.btn.pri:hover{background:color-mix(in srgb,var(--acc2) 88%,#000)}
+.tag{font-size:10.5px;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--acc2) 13%,#fff);color:var(--acc);white-space:nowrap;line-height:1.5}
+.tag.hot{background:rgba(200,68,46,.11);color:var(--bad)}
+.tag.warn{background:rgba(176,112,20,.13);color:#8F5F0C}
+.tag.mut{background:rgba(22,48,42,.06);color:var(--ink3)}
+.tag.solid{background:var(--acc);color:#fff}
+.bar{height:6px;border-radius:99px;background:rgba(22,60,48,.1);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:inherit;background:var(--acc);transition:width .72s var(--ease)}
+html.rm .bar i{transition:none}
+.view{flex:1;display:flex;flex-direction:column;min-height:0}
+.view[hidden]{display:none}
+.empty{align-items:center;justify-content:center;text-align:center;gap:6px}
+.eic{width:54px;height:54px;border-radius:16px;background:rgba(255,255,255,.5);border:1px solid var(--edge2);box-shadow:var(--hl);
+  display:grid;place-items:center;color:var(--acc);margin-bottom:4px}
+.eic svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.empty b{font-size:14px}
+.empty p{font-size:12px;color:var(--ink3);max-width:320px}
+.empty .btn{margin-top:8px}
+
+/* ================= 04-1 课程库 ================= */
+.courses{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:0}
+.co{padding:11px 13px 12px;display:flex;flex-direction:column;gap:7px;border-radius:14px;justify-content:center}
+.co-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.co-h b{font-size:13.5px}
+.co-m{font-size:11.5px;color:var(--ink3)}
+.co-b{display:flex;align-items:center;gap:9px}
+.co-b .bar{flex:1}
+.co-b .n{font-size:11.5px;color:var(--ink2);width:30px;text-align:right}
+.co-f{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink3)}
+.co-f b{color:var(--acc)}
+
+/* ================= 04-2 导入解析 ================= */
+.file{display:flex;align-items:center;gap:12px;padding:11px 13px;margin-bottom:12px}
+.fic{width:38px;height:44px;border-radius:8px;background:var(--acc);color:#fff;font-size:9px;letter-spacing:.06em;display:grid;place-items:center;flex:0 0 38px}
+.file b{font-size:13px;display:block}
+.prog{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.prog .bar{flex:1;height:8px}
+.prog b{font-size:12.5px;white-space:nowrap}
+.segs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+.seg{padding:10px 12px;border-radius:12px}
+.seg .t{font-size:10.5px;letter-spacing:.1em;color:var(--ink3)}
+.seg b{display:block;font-size:12.5px;margin:2px 0}
+.seg.ok b{color:var(--acc)}
+.seg.bad{background:rgba(200,68,46,.09);border-color:rgba(200,68,46,.28)}
+.seg.bad b{color:var(--bad)}
+.seg.wait b,.seg.run b{color:var(--ink3)}
+.seg .btn{padding:2px 9px;font-size:11px;margin-top:2px}
+.lab{font-size:10.5px;letter-spacing:.14em;color:var(--ink3)}
+.kn{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.log{flex:1;padding:10px 14px;min-height:0;overflow:hidden}
+.log div{font-size:11.5px;color:var(--ink2);padding:4px 0;display:flex;gap:10px}
+.log .n{color:var(--ink3);width:44px;flex:0 0 44px}
+
+/* ================= 04-3 卡片列表 ================= */
+.tools{display:flex;gap:10px;margin-bottom:10px}
+.search{flex:1;display:flex;align-items:center;gap:8px;padding:0 12px;height:34px;border-radius:11px}
+.search svg{width:14px;height:14px;stroke:var(--ink3);fill:none;stroke-width:1.7;stroke-linecap:round;flex:0 0 14px}
+.search input{border:0;background:none;outline:none;font-size:12.5px;flex:1;min-width:0}
+.search input::placeholder{color:var(--ink3)}
+.chips{display:flex;gap:6px;margin-bottom:10px}
+.chip{font-size:11.5px;padding:4px 10px;border-radius:99px;cursor:pointer;color:var(--ink2);background:rgba(255,255,255,.35);border:1px solid var(--edge2);transition:background .15s}
+.chip.on{background:var(--acc);color:#fff;border-color:transparent}
+.rows{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px;min-height:0;padding-right:2px}
+.rows::-webkit-scrollbar{width:6px}
+.rows::-webkit-scrollbar-thumb{background:rgba(22,60,48,.16);border-radius:99px}
+.row{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:12px;cursor:pointer;transition:background .15s}
+.row:hover{background:rgba(255,255,255,.6)}
+.row.sel{background:rgba(255,255,255,.7);box-shadow:var(--hl),inset 0 0 0 1.5px var(--acc)}
+.row .t{flex:1;min-width:0;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .pg{font-size:11.5px;color:var(--ink3);white-space:nowrap}
+
+/* ================= 04-4 卡片详情 ================= */
+.two{flex:1;display:grid;grid-template-columns:1fr 210px;gap:12px;min-height:0}
+.col{display:flex;flex-direction:column;gap:10px;min-height:0}
+.qa{padding:12px 14px;flex:1;display:flex;flex-direction:column;justify-content:center}
+.qa .q{font-size:14px;margin-top:4px;line-height:1.5}
+.qa p{font-size:12.5px;margin-top:4px;line-height:1.6}
+.quote{padding:10px 14px;border-left:3px solid var(--acc);border-radius:0 12px 12px 0;background:rgba(255,255,255,.42);
+  border-top:1px solid var(--edge2);border-right:1px solid var(--edge2);border-bottom:1px solid var(--edge2);box-shadow:var(--hl)}
+.quote p{font-size:12px;color:var(--ink2);margin:4px 0;line-height:1.6}
+.st{padding:8px 12px;border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px}
+.st span{color:var(--ink3);font-size:11.5px}
+.st.wide{flex-direction:column;align-items:stretch;gap:6px}
+.st.wide .h{display:flex;justify-content:space-between}
+.st.wide .bar{height:5px}
+
+/* ================= 04-5 自测答题 ================= */
+.qprog{margin-bottom:12px}
+.qz{flex:1;padding:16px;display:flex;flex-direction:column;gap:12px;min-height:0}
+.qz .q{font-size:15px;line-height:1.5}
+.qz .q.self{align-self:flex-start}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:12px;cursor:pointer;transition:background .15s}
+.opt:hover{background:rgba(255,255,255,.62)}
+.opt i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;background:rgba(22,48,42,.08);color:var(--ink2);flex:0 0 24px}
+.opt.sel{background:color-mix(in srgb,var(--acc2) 14%,rgba(255,255,255,.62));box-shadow:var(--hl),inset 0 0 0 1.5px var(--acc)}
+.opt.sel i{background:var(--acc);color:#fff}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+.foot .ac{display:flex;gap:8px}
+
+/* ================= 04-6 判分讲错因 ================= */
+.ans2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.ans{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:13px}
+.ans i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:13px;flex:0 0 30px}
+.ans span{display:block;font-size:10.5px;letter-spacing:.14em;color:var(--ink3)}
+.ans b{font-size:16px}
+.ans.bad{background:rgba(200,68,46,.13);box-shadow:var(--hl),inset 0 0 0 1px rgba(200,68,46,.24)}
+.ans.bad i{background:var(--bad);color:#fff}
+.ans.good{background:rgba(18,105,79,.16);box-shadow:var(--hl),inset 0 0 0 1px rgba(18,105,79,.28)}
+.ans.good i{background:var(--good);color:#fff}
+.ai{flex:1;padding:14px 16px;display:flex;flex-direction:column;gap:9px;min-height:0}
+.ai-h{display:flex;align-items:center;gap:8px;font-size:13px}
+.ai-h .d{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc2) 22%,transparent)}
+.ai p{font-size:13px;line-height:1.7}
+.ai .chips{margin:0}
+
+/* ================= 04-7 薄弱队列 ================= */
+.q2{flex:1;display:grid;grid-template-columns:198px 1fr;gap:12px;min-height:0}
+.ringbox{padding:14px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px}
+.ring{--p:0;width:132px;height:132px;border-radius:50%;margin-bottom:6px;display:grid;place-items:center;position:relative;
+  background:conic-gradient(var(--acc) calc(var(--p)*1%),rgba(22,60,48,.1) 0)}
+.ring::before{content:"";position:absolute;inset:10px;border-radius:50%;background:rgba(255,255,255,.8);box-shadow:var(--hl)}
+.ring>span{position:relative;font-size:26px}
+.ringbox b{font-size:12.5px}
+.mini{width:100%;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.6);display:grid;gap:5px;font-size:11.5px;color:var(--ink2);text-align:left}
+.mini div{display:flex;justify-content:space-between;gap:6px}
+.ql{padding:4px 6px 4px 12px;display:flex;flex-direction:column;justify-content:center;min-height:0}
+.qr{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:10px;font-size:12.5px;transition:background .15s}
+.qr:hover{background:rgba(255,255,255,.42)}
+.qr + .qr{box-shadow:inset 0 1px 0 rgba(255,255,255,.65)}
+.qr .rk{width:16px;font-size:11.5px;color:var(--ink3);text-align:center;flex:0 0 16px}
+.qr .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qr .s{width:52px;text-align:right;flex:0 0 52px}
+
+/* ================= 04-8 设置 ================= */
+.set{flex:1;display:grid;grid-template-columns:1.15fr 1fr;gap:12px;min-height:0}
+.scol{display:flex;flex-direction:column;gap:12px;min-height:0}
+.sg{padding:12px 14px;display:flex:1;flex-direction:column}
+.sg h3{font-size:12.5px;margin-bottom:2px}
+.sr{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;font-size:12.5px;flex:1}
+.sr + .sr{box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+.sr .d span{display:block;font-size:10.5px;color:var(--ink3)}
+.inp{font-size:12px;padding:5px 9px;border-radius:8px;border:1px solid rgba(255,255,255,.8);background:rgba(255,255,255,.55);outline:none;width:200px}
+.inp:focus{box-shadow:inset 0 0 0 1.5px var(--acc)}
+input[type=range]{accent-color:var(--acc);width:150px}
+.sbtn{width:36px;height:21px;border-radius:99px;background:rgba(22,48,42,.18);position:relative;cursor:pointer;border:0;padding:0;flex:0 0 auto;transition:background .18s}
+.sbtn::after{content:"";position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(22,48,42,.3);transition:transform .18s}
+.sbtn.on{background:var(--acc)}
+.sbtn.on::after{transform:translateX(15px)}
+.sr .bar{width:120px}
+</style>
+</head>
+<body>
+
+<div class="bg" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div></div>
+
+<div class="wrap">
+  <div class="top">
+    <div><h1>考前复习包 · 界面设计稿</h1><p class="s">Electron 桌面应用 · 8 个界面 · 窗口 760 × 500</p></div>
+    <div class="sw"><span>强调色</span>
+      <button class="cd on" data-c="#12694F" style="background:#12694F" aria-label="墨绿"></button>
+      <button class="cd" data-c="#1F5FA6" style="background:#1F5FA6" aria-label="靛蓝"></button>
+      <button class="cd" data-c="#8A5A16" style="background:#8A5A16" aria-label="赭金"></button>
+      <button class="cd" data-c="#6B3F9E" style="background:#6B3F9E" aria-label="青莲"></button>
+      <button class="cd" data-c="#B23A5B" style="background:#B23A5B" aria-label="玫红"></button>
+    </div>
+  </div>
+
+  <div class="grid">
+
+    <!-- 1 课程库 -->
+    <article class="win" data-title="课程库" data-nav="课程库"><div class="body"><main class="main">
+      <div class="mh"><div><h2>课程库</h2><p class="s">6 门课 · 312 张卡 · 距期末考试 9 天</p></div><div class="ac"><button class="btn" data-toggle="w1">查看空状态</button></div></div>
+      <div class="view" id="w1-a"><div class="courses">
+        <div class="c co"><div class="co-h"><b>微观经济学</b><span class="tag">第 7 讲</span></div><p class="co-m">12 讲 · 56 页 · 52 张卡</p>
+          <div class="co-b"><div class="bar"><i data-w="61%"></i></div><span class="n">61%</span></div><div class="co-f"><span>掌握度</span><b>今晚 18 张</b></div></div>
+        <div class="c co"><div class="co-h"><b>高等数学（下）</b><span class="tag mut">第 9 讲</span></div><p class="co-m">10 讲 · 88 页 · 74 张卡</p>
+          <div class="co-b"><div class="bar"><i data-w="48%"></i></div><span class="n">48%</span></div><div class="co-f"><span>掌握度</span><b>今晚 22 张</b></div></div>
+        <div class="c co"><div class="co-h"><b>思想道德与法治</b><span class="tag warn">待加强</span></div><p class="co-m">8 讲 · 42 页 · 36 张卡</p>
+          <div class="co-b"><div class="bar"><i data-w="23%"></i></div><span class="n">23%</span></div><div class="co-f"><span>思政掌握度</span><b>今晚 15 张</b></div></div>
+        <div class="c co"><div class="co-h"><b>大学英语</b><span class="tag mut">第 6 讲</span></div><p class="co-m">8 讲 · 60 页 · 64 张卡</p>
+          <div class="co-b"><div class="bar"><i data-w="72%"></i></div><span class="n">72%</span></div><div class="co-f"><span>掌握度</span><b>今晚 10 张</b></div></div>
+        <div class="c co"><div class="co-h"><b>Python 程序设计</b><span class="tag mut">第 5 讲</span></div><p class="co-m">9 讲 · 50 页 · 41 张卡</p>
+          <div class="co-b"><div class="bar"><i data-w="55%"></i></div><span class="n">55%</span></div><div class="co-f"><span>掌握度</span><b>今晚 12 张</b></div></div>
+        <div class="c co"><div class="co-h"><b>管理学原理</b><span class="tag mut">第 11 讲</span></div><p class="co-m">12 讲 · 70 页 · 45 张卡</p>
+          <div class="co-b"><div class="bar"><i data-w="37%"></i></div><span class="n">37%</span></div><div class="co-f"><span>掌握度</span><b>今晚 9 张</b></div></div>
+      </div></div>
+      <div class="view empty" id="w1-b" hidden>
+        <span class="eic"><svg viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 14v5h14v-5"/></svg></span>
+        <b>还没有课程</b><p>把课件 PDF 拖进来，自动拆成能背、能测、能补的复习卡片。</p>
+        <button class="btn pri">导入第一份课件</button>
+      </div>
+    </main></div></article>
+
+    <!-- 2 导入解析 -->
+    <article class="win" data-title="导入解析" data-nav="导入解析"><div class="body"><main class="main">
+      <div class="mh"><div><h2>导入解析</h2><p class="s">微观经济学 · 第 7 讲 · 需求与弹性</p></div><span class="tag mut">PDF · 2.4 MB</span></div>
+      <div class="c file"><span class="fic">PDF</span><div><b>微观经济学_第7讲_需求与弹性.pdf</b><p class="s">共 56 页 · 已生成 <span class="n" id="cards">25</span> / 52 张卡</p></div></div>
+      <div class="prog"><div class="bar"><i id="pbar" data-w="68%"></i></div><b><span class="n" id="pt">38</span> / 56 页 · <span id="pl">第 3 段等待重试</span></b></div>
+      <div class="segs">
+        <div class="c seg ok"><span class="t">P1 – 14</span><b>已完成</b><span class="s">14 张卡</span></div>
+        <div class="c seg ok"><span class="t">P15 – 24</span><b>已完成</b><span class="s">11 张卡</span></div>
+        <div class="c seg bad" id="seg3"><span class="t">P25 – 38</span><b>解析报错</b><button class="btn" id="retry">重试</button></div>
+        <div class="c seg wait" id="seg4"><span class="t">P39 – 56</span><b>排队中</b><span class="s">等待前一段完成</span></div>
+      </div>
+      <div class="lab">识别到的知识点</div>
+      <div class="kn"><span class="tag">需求价格弹性</span><span class="tag">价格弹性与总收益</span><span class="tag">消费者剩余</span><span class="tag mut">替代效应</span></div>
+      <div class="c log">
+        <div><span class="n">00:41</span><span>P25–38 段落表格识别失败：<span style="color:var(--bad)">TOO_MANY_COLUMNS</span>，已保留原文</span></div>
+        <div><span class="n">00:38</span><span>从 P33 生成卡片「价格下降时，总收益何时增加？」</span></div>
+        <div><span class="n">00:12</span><span>识别到章节标题「第七讲 需求价格弹性」，按讲义结构分 4 段解析</span></div>
+      </div>
+    </main></div></article>
+
+    <!-- 3 卡片列表 -->
+    <article class="win" data-title="卡片列表" data-nav="卡片列表"><div class="body"><main class="main">
+      <div class="mh"><div><h2>卡片列表</h2><p class="s">微观经济学 · 第 7 讲 · 52 张卡 · 按薄弱优先排序</p></div><div class="ac"><button class="btn" data-toggle="w3">查看空状态</button></div></div>
+      <div class="view" id="w3-a">
+        <div class="tools"><label class="c search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="q" placeholder="搜索正面、背面或页码，例如：弹性"></label></div>
+        <div class="chips"><button class="chip on" data-f="all">全部 52</button><button class="chip" data-f="weak">薄弱 9</button><button class="chip" data-f="hot">高频 14</button></div>
+        <div class="rows" id="rows"></div>
+        <p class="s" id="nm" hidden style="margin-top:10px">没有匹配的卡片</p>
+      </div>
+      <div class="view empty" id="w3-b" hidden>
+        <span class="eic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 10h6M7 14h4"/></svg></span>
+        <b>这一讲还没有卡片</b><p>导入讲义后，卡片会按知识点自动排好，考频高的排在前面。</p>
+        <button class="btn pri">去导入课件</button>
+      </div>
+    </main></div></article>
+
+    <!-- 4 卡片详情 -->
+    <article class="win" data-title="卡片详情" data-nav="卡片列表"><div class="body"><main class="main">
+      <div class="mh"><div><h2>卡片详情</h2><p class="s">微观经济学 · 第 7 讲 · 卡片 #33</p></div><div class="ac"><button class="btn" id="master">标记已掌握</button><button class="btn pri">开始复习</button></div></div>
+      <div class="two">
+        <div class="col">
+          <div class="c qa"><span class="lab">正面</span><p class="q">价格下降时，需求价格弹性如何影响总收益？</p></div>
+          <div class="c qa"><span class="lab">背面</span><p>当 |E<sub>d</sub>| &gt; 1（富有弹性）时，降价使总收益增加；当 |E<sub>d</sub>| &lt; 1（缺乏弹性）时，降价使总收益减少。</p></div>
+          <div class="quote"><span class="lab">原文引用</span><p>“当需求富有弹性时，价格下降反而会使总收益增加，因为需求量增加所带来的收益超过了降价带来的损失。”</p><span class="s">第 7 讲讲义 · P33</span></div>
+        </div>
+        <div class="col">
+          <div class="c st"><span>出处</span><b class="n">P33 · 第 7 讲</b></div>
+          <div class="c st"><span>考频</span><span class="tag hot">高 · 本月 6 次</span></div>
+          <div class="c st wide"><div class="h"><span>历史答对率</span><b class="n">45%</b></div><div class="bar"><i data-w="45%"></i></div></div>
+          <div class="c st"><span>连续答错</span><b class="n" style="color:var(--bad)">3 次</b></div>
+          <div class="c st"><span>上次复习</span><b class="n">2 天前</b></div>
+        </div>
+      </div>
+    </main></div></article>
+
+    <!-- 5 自测答题 -->
+    <article class="win" data-title="自测答题" data-nav="自测答题"><div class="body"><main class="main">
+      <div class="mh"><div><h2>自测答题</h2><p class="s">微观经济学 · 第 7 讲 · 薄弱优先出题</p></div><span class="s">第 <b class="n" style="color:var(--ink)">7</b> / 15 题</span></div>
+      <div class="bar qprog"><i data-w="47%"></i></div>
+      <div class="c qz">
+        <span class="tag self">单选题 · 需求价格弹性</span>
+        <p class="q">某商品价格下降 10%，需求量增加 25%。该商品的需求价格弹性为？</p>
+        <div class="opts">
+          <div class="c opt sel"><i>A</i><span class="n">0.4</span></div>
+          <div class="c opt"><i>B</i><span class="n">1.5</span></div>
+          <div class="c opt"><i>C</i><span class="n">2.5</span></div>
+          <div class="c opt"><i>D</i><span class="n">3.5</span></div>
+        </div>
+      </div>
+      <div class="foot"><span class="s">答错的题会自动进入薄弱队列</span><button class="btn pri" id="submit">提交答案</button></div>
+    </main></div></article>
+
+    <!-- 6 判分讲错因 -->
+    <article class="win" data-title="判分讲错因" data-nav="判分讲错因"><div class="body"><main class="main">
+      <div class="mh"><div><h2>判分讲错因</h2><p class="s">第 7 题 · 已判分</p></div><span class="tag hot">答错</span></div>
+      <div class="ans2">
+        <div class="ans bad"><i>A</i><div><span>你的答案</span><b class="n">0.4</b></div></div>
+        <div class="ans good"><i>C</i><div><span>正确答案</span><b class="n">2.5</b></div></div>
+      </div>
+      <div class="c ai">
+        <div class="ai-h"><span class="d"></span><b>AI 讲错因</b><span class="s">公式记忆偏差 · 置信度 92%</span></div>
+        <p>你把两个变化率的位置弄反了。需求价格弹性 = 需求量变化率 ÷ 价格变化率 = 25% ÷ 10% = <b class="n">2.5</b>。价格下降的 10% 是分母，不是分子。</p>
+        <p>建议：回到第 7 讲 P31 重看弹性公式，再做 2 道「弹性与总收益」的变式题。</p>
+        <div class="chips"><span class="tag">需求价格弹性</span><span class="tag">价格弹性与总收益</span><span class="tag">消费者剩余</span></div>
+      </div>
+      <div class="foot"><span class="s" id="qs">已加入薄弱队列 · 今晚优先复习</span><div class="ac"><button class="btn" id="unq">移出薄弱队列</button><button class="btn pri">下一题</button></div></div>
+    </main></div></article>
+
+    <!-- 7 薄弱队列 -->
+    <article class="win" data-title="薄弱队列" data-nav="薄弱队列" data-ring="61"><div class="body"><main class="main">
+      <div class="mh"><div><h2>薄弱队列</h2><p class="s">按「连续答错 × 考频」排序 · 今晚 24 张</p></div><button class="btn pri">开始清队列</button></div>
+      <div class="q2">
+        <div class="c ringbox">
+          <div class="ring" data-t="61"><span class="n"><b class="rv">0</b>%</span></div>
+          <b>薄弱点已清除</b><span class="s">14 / 23 个知识点</span>
+          <div class="mini">
+            <div><span>连错最多</span><b>需求价格弹性 ×3</b></div>
+            <div><span>最久未复习</span><b>消费者剩余 · 5 天</b></div>
+            <div><span>思政掌握度</span><b class="n">23%</b></div>
+          </div>
+        </div>
+        <div class="c ql" id="ql"></div>
+      </div>
+    </main></div></article>
+
+    <!-- 8 设置 -->
+    <article class="win" data-title="设置" data-nav="设置"><div class="body"><main class="main">
+      <div class="mh"><div><h2>设置</h2><p class="s">改动即时保存到本机</p></div></div>
+      <div class="set">
+        <div class="c sg">
+          <h3>模型接口</h3>
+          <div class="sr"><span class="d">接口地址</span><input class="inp" id="ep" value="https://api.example.com/v1"></div>
+          <div class="sr"><span class="d">模型</span><select class="inp" id="md"><option>exam-tutor-pro</option><option>exam-tutor-lite</option><option>本地小模型（离线）</option></select></div>
+          <div class="sr"><span class="d">讲解详细程度</span><span style="display:flex;align-items:center;gap:8px"><input type="range" id="tp" min="0" max="2" step="0.1" value="0.3"><b class="n" id="tpv" style="width:26px">0.3</b></span></div>
+          <div class="sr"><span class="d">连接测试</span><span style="display:flex;align-items:center;gap:8px"><button class="btn" id="test">测试连接</button><span class="s" id="conn">上次成功 · 2 分钟前</span></span></div>
+        </div>
+        <div class="scol">
+          <div class="c sg">
+            <h3>数据</h3>
+            <div class="sr"><span class="d">本地存储用量</span><span style="display:flex;align-items:center;gap:8px"><span class="bar"><i data-w="36%"></i></span><b class="n">1.8 MB</b></span></div>
+            <div class="sr"><span class="d">每天自动备份</span><button class="sbtn on" aria-checked="true" aria-label="自动备份"></button></div>
+            <div class="sr"><span class="d">导出复习包</span><button class="btn">导出 .exampack</button></div>
+          </div>
+          <div class="c sg">
+            <h3>关于与权限</h3>
+            <div class="sr"><span class="d">版本</span><b class="n">0.1.0 · 本地运行</b></div>
+            <div class="sr"><span class="d">允许联网调用模型</span><button class="sbtn on" aria-checked="true" aria-label="联网"></button></div>
+            <div class="sr"><span class="d">清除全部缓存</span><button class="btn">清除</button></div>
+          </div>
+        </div>
+      </div>
+    </main></div></article>
+
+  </div>
+</div>
+
+<script>
+document.documentElement.classList.add('js');
+var root=document.documentElement;
+var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(reduce)root.classList.add('rm');
+var $=function(s,c){return (c||document).querySelector(s)};
+var $$=function(s,c){return Array.prototype.slice.call((c||document).querySelectorAll(s))};
+
+/* ---- 03 窗口骨架：标题栏 + 侧栏，所有窗口共用 ---- */
+var ICON={
+  '课程库':'<rect x="4" y="4" width="13" height="16" rx="2"/><path d="M8 4v16M11 9h3M11 13h3"/>',
+  '导入解析':'<path d="M12 3v11M7.5 9.5 12 14l4.5-4.5M4 18h16"/>',
+  '卡片列表':'<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 10h6M7 14h4"/>',
+  '自测答题':'<circle cx="12" cy="12" r="8.5"/><path d="m8 12.5 2.8 2.8L16 9.5"/>',
+  '判分讲错因':'<path d="M4 5.5h16v10H10l-4.5 3.5v-3.5H4z"/><path d="M8 10.5h8"/>',
+  '薄弱队列':'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8" fill="currentColor"/>',
+  '设置':'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
+};
+var NAV=[['课程库','24'],['导入解析',''],['卡片列表','52'],['自测答题','15'],['判分讲错因',''],['薄弱队列','9'],['设置','']];
+var wins=$$('.win');
+wins.forEach(function(w,i){
+  var t=w.dataset.title;
+  var bar=document.createElement('div');bar.className='tbar';
+  bar.innerHTML='<span class="td"><i></i><i></i><i></i></span><span class="brand">EXAMPACK</span><span class="ttl">'+t+' · <span class="n">0'+(i+1)+' / 08</span></span>';
+  w.insertBefore(bar,w.firstChild);
+  var side=document.createElement('aside');side.className='side';
+  side.innerHTML=NAV.map(function(n){return '<div class="nv'+(n[0]===w.dataset.nav?' on':'')+'" data-go="'+n[0]+'"><svg viewBox="0 0 24 24">'+ICON[n[0]]+'</svg><span>'+n[0]+'</span>'+(n[1]?'<span class="k n">'+n[1]+'</span>':'')+'</div>'}).join('')
+    +'<div class="stu"><b>今晚 24 张</b>约 18 分钟</div>';
+  $('.body',w).insertBefore(side,$('.main',w));
+});
+$$('.nv').forEach(function(n){n.onclick=function(){
+  var t=wins.filter(function(w){return w.dataset.nav===n.dataset.go})[0];
+  if(t)t.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'});
+}});
+
+/* ---- 05 动效：进入视野才触发，只触发一次 ---- */
+function grow(w){$$('[data-w]',w).forEach(function(b){b.style.width=b.dataset.w})}
+function runRing(w){
+  var r=$('.ring',w);if(!r)return;
+  var t=+r.dataset.t,v=$('.rv',w),p=0;
+  if(reduce){r.style.setProperty('--p',t);v.textContent=t;return}
+  var id=setInterval(function(){p=Math.min(t,p+3);r.style.setProperty('--p',p);v.textContent=p;if(p>=t)clearInterval(id)},30);
+}
+function fire(w,k){
+  if(w.classList.contains('in'))return;
+  w.style.setProperty('--d',k*40);              /* 按顺序错开 40ms */
+  void w.offsetWidth;                           /* 先定格在起点，再触发过渡 */
+  w.classList.add('in');grow(w);runRing(w);
+}
+if(reduce||!('IntersectionObserver' in window)){
+  wins.forEach(function(w){w.classList.add('in');grow(w);runRing(w)});
+}else{
+  var io=new IntersectionObserver(function(es){
+    var k=0;
+    es.forEach(function(e){if(e.isIntersecting){io.unobserve(e.target);fire(e.target,k++)}});
+  },{threshold:.3});
+  wins.forEach(function(w){io.observe(w)});
+  /* 兜底：观察器未回调时，首屏内的窗口自行进场 */
+  setTimeout(function(){
+    var k=0;wins.forEach(function(w){if(!w.classList.contains('in')&&w.getBoundingClientRect().top<innerHeight)fire(w,k++)});
+  },800);
+}
+
+/* ---- 04-3 卡片列表数据 + 搜索筛选 ---- */
+var CARDS=[
+  ['需求价格弹性的定义是什么？','P31',1,1],
+  ['价格下降时，总收益何时增加？','P33',1,1],
+  ['什么是消费者剩余？如何用图形表示？','P36',0,1],
+  ['影响需求价格弹性的因素有哪些？','P38',1,0],
+  ['需求曲线移动与沿曲线移动有何区别？','P40',0,0],
+  ['价格弹性与总收益的关系是什么？','P34',1,1],
+  ['什么是边际效用递减规律？','P18',1,0],
+  ['供给价格弹性如何计算？','P44',0,0]
+];
+var rowsBox=$('#rows');
+rowsBox.innerHTML=CARDS.map(function(c,i){
+  return '<div class="c row'+(i===1?' sel':'')+'" data-k="'+c[0]+' '+c[1]+'" data-hot="'+c[2]+'" data-weak="'+c[3]+'"><span class="t">'+c[0]+'</span><span class="pg n">'+c[1]+'</span>'
+    +(c[2]?'<span class="tag hot">高频</span>':'')+(c[3]?'<span class="tag">薄弱</span>':'')+'</div>';
+}).join('');
+var rows=$$('.row',rowsBox),f='all',qin=$('#q'),nm=$('#nm');
+function filter(){
+  var q=qin.value.trim().toLowerCase(),n=0;
+  rows.forEach(function(r){
+    var ok=(!q||r.dataset.k.toLowerCase().indexOf(q)>-1)&&(f==='all'||(f==='weak'?r.dataset.weak==='1':r.dataset.hot==='1'));
+    r.style.display=ok?'':'none';if(ok)n++;
+  });
+  nm.hidden=n>0;if(!nm.hidden)nm.textContent='没有匹配'+(q?'「'+qin.value.trim()+'」':'')+'的卡片';
+}
+qin.oninput=filter;
+$$('.chip').forEach(function(c){c.onclick=function(){$$('.chip').forEach(function(x){x.classList.remove('on')});c.classList.add('on');f=c.dataset.f;filter()}});
+rows.forEach(function(r){r.onclick=function(){rows.forEach(function(x){x.classList.remove('sel')});r.classList.add('sel')}});
+
+/* ---- 空状态切换（窗口定高，切换不跳动） ---- */
+$$('[data-toggle]').forEach(function(b){b.onclick=function(){
+  var a=document.getElementById(b.dataset.toggle+'-a'),e=document.getElementById(b.dataset.toggle+'-b');
+  var toEmpty=e.hidden;a.hidden=toEmpty;e.hidden=!toEmpty;
+  b.textContent=toEmpty?'查看有数据状态':'查看空状态';
+}});
+
+/* ---- 04-2 解析报错重试 ---- */
+var retry=$('#retry');
+retry.onclick=function(){
+  var s3=$('#seg3'),s4=$('#seg4'),pt=$('#pt'),pl=$('#pl'),cards=$('#cards'),pbar=$('#pbar');
+  retry.disabled=true;retry.textContent='重试中';
+  setTimeout(function(){
+    s3.className='c seg ok';s3.innerHTML='<span class="t">P25 – 38</span><b>已完成</b><span class="s">19 张卡</span>';
+    s4.className='c seg run';s4.innerHTML='<span class="t">P39 – 56</span><b>解析中…</b><span class="s">正在生成卡片</span>';
+    pt.textContent='52';pl.textContent='正在解析最后一段';cards.textContent='44';pbar.dataset.w='93%';pbar.style.width='93%';
+  },1400);
+  setTimeout(function(){
+    s4.className='c seg ok';s4.innerHTML='<span class="t">P39 – 56</span><b>已完成</b><span class="s">8 张卡</span>';
+    pt.textContent='56';pl.textContent='全部完成';cards.textContent='52';pbar.dataset.w='100%';pbar.style.width='100%';
+  },3000);
+};
+
+/* ---- 04-5 答题 / 04-6 薄弱队列 / 04-4 掌握 ---- */
+$$('.opt').forEach(function(o){o.onclick=function(){$$('.opt').forEach(function(x){x.classList.remove('sel')});o.classList.add('sel')}});
+var sb=$('#submit');sb.onclick=function(){sb.textContent='已提交';setTimeout(function(){sb.textContent='提交答案'},1200)};
+var unq=$('#unq'),qs=$('#qs'),inQ=true;
+unq.onclick=function(){inQ=!inQ;unq.textContent=inQ?'移出薄弱队列':'加入薄弱队列';qs.textContent=inQ?'已加入薄弱队列 · 今晚优先复习':'已移出薄弱队列'};
+var ms=$('#master');ms.onclick=function(){ms.textContent=ms.textContent==='标记已掌握'?'已掌握 ✓':'标记已掌握'};
+var QUEUE=[['需求价格弹性','3','高'],['消费者剩余','3','高'],['价格弹性与总收益','2','高'],['效用最大化条件','2','中'],['供给曲线的移动','1','中'],['市场均衡的变动','1','低'],['替代效应与收入效应','1','低']];
+$('#ql').innerHTML=QUEUE.map(function(q,i){
+  return '<div class="qr"><span class="rk n">'+(i+1)+'</span><span class="nm">'+q[0]+'</span><span class="s n" style="color:var(--ink2)">连错 '+q[1]+'</span><span class="s">'+(i<4?'今晚':'明天')+'</span>'+(q[2]==='高'?'<span class="tag hot">高</span>':q[2]==='中'?'<span class="tag">中</span>':'<span class="tag mut">低</span>')+'</div>';
+}).join('');
+
+/* ---- 04-8 设置 ---- */
+$$('.sbtn').forEach(function(s){s.onclick=function(){s.classList.toggle('on');s.setAttribute('aria-checked',s.classList.contains('on'))}});
+$('#tp').oninput=function(){$('#tpv').textContent=(+this.value).toFixed(1)};
+var tb=$('#test');tb.onclick=function(){tb.textContent='连接中';$('#conn').textContent='正在请求 '+$('#md').value;
+  setTimeout(function(){tb.textContent='测试连接';$('#conn').textContent='连接成功 · 延迟 412 ms'},1100)};
+
+/* ---- 06 换色：只写两个变量，所有组件读同一个变量 ---- */
+$$('.cd').forEach(function(d){d.onclick=function(){
+  $$('.cd').forEach(function(x){x.classList.remove('on')});d.classList.add('on');
+  root.style.setProperty('--acc',d.dataset.c);root.style.setProperty('--acc2',d.dataset.c);
+}});
+</script>
+</body>
+</html>

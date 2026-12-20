@@ -204,7 +204,7 @@ export function TodayReview() {
                 </div>
               </div>
               <div className="mt-4 h-2 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuemin={0} aria-valuemax={goal} aria-valuenow={Math.min(reviewed, goal)} aria-label="今日复习目标进度">
-                <div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${percent}%` }} />
+                <div className="h-full rounded-full bar-fill bg-primary transition-all duration-500" style={{ width: `${percent}%` }} />
               </div>
               <div className="mt-2 flex justify-between text-xs text-sub">
                 <span>{percent >= 100 ? '今日目标已完成，可以继续巩固薄弱项' : '每完成一张，就离目标更近一步'}</span>
@@ -409,7 +409,7 @@ export function TodayReview() {
                 <span className="text-sub"><strong className="font-semibold text-ink">{stats.reviewed}</strong> / {stats.dailyGoal} 张</span>
               </div>
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-line">
-                <div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${Math.min(100, Math.round((stats.reviewed / Math.max(1, stats.dailyGoal)) * 100))}%` }} />
+                <div className="h-full rounded-full bar-fill bg-primary transition-all duration-500" style={{ width: `${Math.min(100, Math.round((stats.reviewed / Math.max(1, stats.dailyGoal)) * 100))}%` }} />
               </div>
               <p className="mt-2 text-xs text-sub">
                 {stats.reviewed >= stats.dailyGoal

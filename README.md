@@ -83,6 +83,13 @@ npm run electron:dist   # 打包 Windows 安装包与便携版到 release-deskto
 
 ## 迭代记录
 
+**第六轮（玻璃材质界面 + 强调色切换）**
+- 改了什么：`src/index.css` 重写为主题色板 + 玻璃材质层；`Layout` 加入四团缓慢漂移的绿色光斑背景，侧栏改为薄玻璃；`SettingsContext` 新增强调色状态（五种颜色，存本机设置）；设置页「外观主题」加入五个色点；七处进度条出现时从 0 长到目标值；页面切换改为向上浮 18px 淡入；设计稿原稿放在 `docs/glass-design.html`
+- 为什么改：按界面设计稿把应用整体统一为浅色玻璃风格——底色淡绿、文字深墨绿、主色墨绿 `#12694F`；强调色只改一组 CSS 变量，按钮、进度条、标签、导航徽标一起变
+- 怎么做的：应用的 Tailwind 颜色本来就全部走 `rgb(var(--c-…))`，所以只换变量即可全局生效；玻璃片用白 .46 底、白 .86 边、顶部 1px 内高光和 `backdrop-filter: blur(22px) saturate(1.2)`，放在样式层之后覆盖组件类，页面代码基本不动；深色模式保留，换成深绿玻璃并在换强调色时自动提亮主色
+- 效果：`tsc --noEmit` 与 `vite build` 通过；浏览器实测浅色 / 深色两套玻璃材质、五个强调色切换、光斑背景均正常
+- 未验证项：这台机器的无头浏览器里本地数据库不可用，带数据的课程卡片、图表在玻璃材质下的观感没有截图核对，需要在真实浏览器里过一遍
+
 **第五轮（桌面安装包：Web 应用发布为本地软件）**
 - 改了什么：新增 `electron/main.cjs`（BrowserWindow + 本地 HTTP 服务 + `/api/llm` 主进程代理）、`electron-builder.yml`（NSIS 安装版 + portable 便携版）、`package.json` 的 `main` 与 `electron:*` 脚本，补齐 Electron / electron-builder 开发依赖
 - 为什么改：指南要求「桌面安装包」；此前 README 如实标为未完成，本轮把 Web 版封装成可安装、可离线运行的本地软件

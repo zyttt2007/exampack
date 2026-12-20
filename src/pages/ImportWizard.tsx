@@ -250,7 +250,7 @@ export function ImportWizard() {
             <div className="card-surface space-y-3">
               <Spinner text={`正在出卡：文件 ${gen.file}/${gen.total}，批次 ${gen.batch}/${gen.batches}`} />
               <div className="h-2 overflow-hidden rounded-full bg-line">
-                <div className="h-full bg-primary transition-all"
+                <div className="h-full bar-fill bg-primary transition-all"
                   style={{ width: `${Math.round(((gen.file - 1) * gen.batches + gen.batch) / Math.max(1, gen.total * Math.max(1, gen.batches)) * 100)}%` }} />
               </div>
               <div className="flex items-center justify-between text-xs text-sub">

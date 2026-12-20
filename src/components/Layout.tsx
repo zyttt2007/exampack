@@ -84,8 +84,10 @@ export function Layout() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden">
-      <aside className="flex w-60 shrink-0 flex-col border-r border-line bg-surface">
+    <div className="relative flex h-screen overflow-hidden">
+      {/* 底图：四团缓慢漂移的绿色光斑，玻璃材质的模糊对象 */}
+      <div className="bg-blobs" aria-hidden="true"><i className="bb1" /><i className="bb2" /><i className="bb3" /><i className="bb4" /></div>
+      <aside className="glass-side relative z-10 flex w-60 shrink-0 flex-col border-r border-line">
         <Link to="/" className="flex items-center gap-3 px-6 pb-4 pt-6">
           <span className="flex h-10 w-10 items-center justify-center rounded-card bg-primary text-white shadow-soft">
             <BookOpenCheck size={20} strokeWidth={1.8} />
@@ -169,9 +171,9 @@ export function Layout() {
         </div>
       </aside>
 
-      <main className="flex-1 overflow-y-auto bg-bg">
-        {/* 以路径为 key：切换页面时重挂载并播放淡入上浮动画（已适配降低动态偏好） */}
-        <div key={location.pathname} className="animate-reveal">
+      <main className="relative z-10 flex-1 overflow-y-auto">
+        {/* 以路径为 key：切换页面时重挂载并播放上浮淡入动画（已适配降低动态偏好） */}
+        <div key={location.pathname} className="animate-rise">
           <Outlet />
         </div>
       </main>

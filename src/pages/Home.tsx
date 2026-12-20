@@ -312,7 +312,7 @@ export function Home() {
                       <span className="font-medium text-ink">{c.avg === null ? '暂无记录' : `${c.avg}%`}</span>
                     </div>
                     <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line">
-                      <div className="h-full rounded-full transition-all duration-500" style={{ width: `${c.avg ?? 0}%`, background: c.color }} />
+                      <div className="h-full rounded-full bar-fill transition-all duration-500" style={{ width: `${c.avg ?? 0}%`, background: c.color }} />
                     </div>
                   </div>
 
