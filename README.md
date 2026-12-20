@@ -79,7 +79,7 @@ npm run electron:dist   # 打包 Windows 安装包与便携版到 release-deskto
 | 异常与空状态 | 列表空状态、读取/接口失败提示与重试 | 已完成 | 星图数据读取失败有 `ErrorBanner` 重试 |
 | 数据 | IndexedDB 八表、备份导出、清空 | 已完成 | 关掉再开数据仍在；不上传云端 |
 | 桌面安装包 | Electron 壳 + NSIS 安装版 / 便携版 | 已完成 | `release-desktop/` 产出 `ExamPack-Setup-0.1.0.exe` 与 `ExamPack-Portable-0.1.0.exe`；主进程本地 HTTP 服务 + LLM 代理，前端与数据层零改动 |
-| 演示视频 / 作品说明文档 | 3 分钟视频、十板块文档 | 未完成 | 需本人录制与撰写；星图导出图可作插图 |
+| 演示视频 / 作品说明文档 | 3 分钟视频、十板块文档 | 部分完成 | README 已覆盖功能、AI 流程、迭代记录、完成度对照；知识星图可导出 PNG 作插图。正式十板块说明文档与演示视频仍需本人撰写 / 录制 |
 
 ## 迭代记录
 
