@@ -134,6 +134,21 @@ function proxyLlm(req, res) {
   req.pipe(upstream)
 }
 
+/**
+ * 固定本地服务端口：IndexedDB 按 origin（含端口）隔离，随机端口会导致
+ * 每次重启都换一个空库，用户配置与课程数据“看似丢失”。这里把端口固定下来，
+ * 并在 userData 下记住实际端口；若被占用则顺延，仍写入文件供下次复用。
+ */
+const PORT_FILE = path.join(app.getPath('userData'), 'server-port.txt')
+
+function readSavedPort() {
+  try {
+    const value = parseInt(fs.readFileSync(PORT_FILE, 'utf8').trim(), 10)
+    if (Number.isInteger(value) && value >= 1024 && value <= 65535) return value
+  } catch {}
+  return 50775
+}
+
 function createLocalServer() {
   return new Promise((resolve, reject) => {
     const localServer = http.createServer((req, res) => {
@@ -143,12 +158,25 @@ function createLocalServer() {
       }
       serveStatic(req, res)
     })
-    localServer.on('error', reject)
-    localServer.listen(0, '127.0.0.1', () => {
-      const port = localServer.address().port
-      log('info', '本地服务已启动', { port })
-      resolve({ localServer, port })
-    })
+    const preferred = readSavedPort()
+    const tryListen = (port, attempts) => {
+      const onError = (err) => {
+        if (err.code === 'EADDRINUSE' && attempts > 0) {
+          localServer.removeListener('error', onError)
+          tryListen(port + 1, attempts - 1)
+        } else {
+          reject(err)
+        }
+      }
+      localServer.once('error', onError)
+      localServer.listen(port, '127.0.0.1', () => {
+        localServer.removeListener('error', onError)
+        try { fs.writeFileSync(PORT_FILE, String(port)) } catch {}
+        log('info', '本地服务已启动', { port })
+        resolve({ localServer, port })
+      })
+    }
+    tryListen(preferred, 20)
   })
 }
 

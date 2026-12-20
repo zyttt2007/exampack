@@ -18,7 +18,7 @@ npm run electron:dev    # 本地启动 Electron 壳（需先 npm run build）
 npm run electron:dist   # 打包 Windows 安装包与便携版到 release-desktop/
 ```
 
-`electron/main.cjs` 在本机 `127.0.0.1` 随机端口起一个本地 HTTP 服务：静态托管 `dist/`，并把 `/api/llm/*` 用主进程 `http/https` 转发到用户配置的 OpenAI 兼容端点（沿用 `x-llm-base` 约定）。因此 HashRouter、IndexedDB、登录态、AI 代理在桌面版与 Web 版行为一致。`electron-builder.yml` 直接复用 `node_modules/electron/dist`，避免重复下载 Electron 运行时。
+`electron/main.cjs` 在本机 `127.0.0.1` 固定端口（默认 50775，可顺延并记忆）起一个本地 HTTP 服务：静态托管 `dist/`，并把 `/api/llm/*` 用主进程 `http/https` 转发到用户配置的 OpenAI 兼容端点（沿用 `x-llm-base` 约定）。因此 HashRouter、IndexedDB、登录态、AI 代理在桌面版与 Web 版行为一致。`electron-builder.yml` 直接复用 `node_modules/electron/dist`，避免重复下载 Electron 运行时。
 
 首次使用：点左侧「载入示例数据」可无 API Key 体验完整流程（卡片、自测、薄弱队列、统计）。要启用 AI 出卡/出题，去「设置」填任意 OpenAI 兼容接口（DeepSeek / OpenAI / Moonshot）的 Base URL、Key、模型名。
 
@@ -82,6 +82,13 @@ npm run electron:dist   # 打包 Windows 安装包与便携版到 release-deskto
 | 演示视频 / 作品说明文档 | 3 分钟视频、十板块文档 | 部分完成 | README 已覆盖功能、AI 流程、迭代记录、完成度对照；知识星图可导出 PNG 作插图。正式十板块说明文档与演示视频仍需本人撰写 / 录制 |
 
 ## 迭代记录
+
+**第七轮（固定本地端口，修复重启后数据"丢失"）**
+- 改了什么：`electron/main.cjs` 把本地 HTTP 服务从 `listen(0)` 随机端口改为固定端口（默认 50775，被占用则顺延，并把实际端口写入 userData 下的 `server-port.txt` 供下次复用）
+- 为什么改：IndexedDB 按 origin（含端口）隔离，随机端口导致每次重启都换一个新的空库，用户配置的 API Key、课程、卡片"看似丢失"；固定端口后 origin 稳定，数据真正持久
+- 怎么做的：改动只在主进程，前端与数据层零改动；端口记忆文件放在 `app.getPath('userData')`，与 Electron 用户数据同目录
+- 效果：`tsc --noEmit` 与 `vite build` 通过；重新打包产出 `release-fixedport/` 安装版与便携版；校验 asar 内含 `readSavedPort` / `server-port.txt` 且不再有 `listen(0)`；前端预设仍为 `deepseek-flash` + `https://api.deepseek.com`
+- 注意：老版本随机端口期间散落在多个库里的数据不会自动合并；如需保留，请用设置页「导出备份 JSON」再导入
 
 **第六轮（玻璃材质界面 + 强调色切换）**
 - 改了什么：`src/index.css` 重写为主题色板 + 玻璃材质层；`Layout` 加入四团缓慢漂移的绿色光斑背景，侧栏改为薄玻璃；`SettingsContext` 新增强调色状态（五种颜色，存本机设置）；设置页「外观主题」加入五个色点；七处进度条出现时从 0 长到目标值；页面切换改为向上浮 18px 淡入；设计稿原稿放在 `docs/glass-design.html`
