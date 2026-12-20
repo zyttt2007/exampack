@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>登录 · ExamPack</title>
+<style>
+/* ============================================================
+   视觉常量（唯一的缓动曲线 / 灰阶 / 强调色）
+   ============================================================ */
+:root{
+  --bg:#08090A;
+  --card-top:#101113;
+  --card-bot:#0A0B0C;
+  --accent:#E4B87C;
+  --t1:#EDEEF0;
+  --t2:#9A9DA3;
+  --t3:#5E6167;
+  --gold:#E4B87C;
+  --mint:#8FC7AE;
+  --coral:#E0917E;
+  --silver:#C7CBD2;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box;margin:0;padding:0;font-weight:400}
+html,body{height:100%}
+body{
+  background:var(--bg);color:var(--t1);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:14px;display:flex;align-items:center;justify-content:center;
+  overflow:hidden;-webkit-font-smoothing:antialiased;
+}
+button,input{font:inherit;color:inherit;background:none;border:none;outline:none}
+button{cursor:pointer}
+h1{font-weight:300}
+a{color:inherit;text-decoration:none}
+
+#stage{transform:scale(var(--fit,1));transform-origin:center center}
+
+/* ---------- 卡片 ---------- */
+#card{
+  width:920px;height:520px;display:flex;border-radius:18px;overflow:hidden;
+  background:linear-gradient(180deg,var(--card-top),var(--card-bot));
+  border:1px solid rgba(255,255,255,.07);
+  box-shadow:0 30px 90px rgba(0,0,0,.55);
+  transition:opacity 400ms var(--ease),transform 400ms var(--ease);
+}
+#card.dismiss{opacity:0;transform:scale(.98)}
+
+/* ---------- 左：角色舞台 ---------- */
+#left{
+  position:relative;width:42%;display:flex;align-items:flex-end;justify-content:center;
+  padding-bottom:88px;overflow:hidden;
+}
+#left::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 82%,rgba(228,184,124,.07),transparent 62%);
+}
+#parallax{transition:transform 700ms var(--ease);will-change:transform}
+#characters{display:flex;align-items:flex-end;justify-content:center}
+
+.char{position:relative;width:var(--w);height:var(--h);margin-left:-16px}
+.char:first-child{margin-left:0}
+.char:nth-child(1){--body:var(--gold);--h:60px;--w:48px;--float:3.2s;--phase:-.5s;--enter:0ms;--tilt:2deg;--lean:-2deg;z-index:4}
+.char:nth-child(2){--body:var(--mint);--h:76px;--w:52px;--float:3.7s;--phase:-1.9s;--enter:100ms;--tilt:2.6deg;--lean:-2.6deg;z-index:3}
+.char:nth-child(3){--body:var(--coral);--h:94px;--w:56px;--float:4.1s;--phase:-3.1s;--enter:200ms;--tilt:3.2deg;--lean:-3.2deg;z-index:2}
+.char:nth-child(4){--body:var(--silver);--h:112px;--w:60px;--float:4.3s;--phase:-2.4s;--enter:300ms;--tilt:3.8deg;--lean:-3.8deg;z-index:1}
+
+.float{width:100%;height:100%;animation:floatY var(--float) var(--ease) var(--phase) infinite;will-change:transform}
+@keyframes floatY{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+
+.enter{width:100%;height:100%;animation:enter 550ms var(--ease) var(--enter) both;will-change:transform,opacity}
+@keyframes enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+.jump{width:100%;height:100%;will-change:transform}
+#characters.s-success .jump{animation:jump 600ms var(--ease)}
+@keyframes jump{0%{transform:translateY(0)}28%{transform:translateY(-14px)}52%{transform:translateY(0)}74%{transform:translateY(-8px)}100%{transform:translateY(0)}}
+
+.tilt{width:100%;height:100%;transition:transform 420ms var(--ease)}
+#characters.s-email .tilt{transform:rotate(var(--tilt))}
+#characters.s-password .tilt{transform:rotate(var(--lean))}
+
+.body{
+  width:100%;height:100%;position:relative;background:var(--body);
+  border-radius:46% 46% 22% 22%/34% 34% 14% 14%;
+  box-shadow:inset 0 -7px 15px rgba(0,0,0,.13),0 10px 22px rgba(0,0,0,.32);
+}
+.eyes{position:absolute;top:27%;left:0;right:0;display:flex;justify-content:center;gap:5px}
+.eye-wrap{position:relative;width:11px;height:14px}
+.eye{position:absolute;inset:0;background:#fff;border-radius:50%;
+  transition:opacity 160ms var(--ease),transform 160ms var(--ease)}
+.pupil{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;
+  border-radius:50%;background:#18191b;transition:transform 120ms var(--ease)}
+.lid{position:absolute;left:0;right:0;top:6px;height:2px;border-radius:2px;
+  background:#18191b;opacity:0;transition:opacity 150ms var(--ease)}
+.smile{position:absolute;left:0;right:0;top:3px;height:9px;border-bottom:2px solid #18191b;
+  border-radius:0 0 10px 10px;opacity:0;transition:opacity 180ms var(--ease)}
+
+/* 角色状态：闭眼 / 偷看 / 笑眼 / 单只眨眼 */
+#characters.s-password .eye,#characters.s-fail .eye{opacity:0}
+#characters.s-password .lid,#characters.s-fail .lid{opacity:1}
+#characters.s-peek .eye{transform:scale(1.18)}
+#characters.s-success .eye{opacity:0}
+#characters.s-success .smile{opacity:1}
+.eye-wrap.blink .eye{opacity:0}
+.eye-wrap.blink .lid{opacity:1}
+
+.baseline{position:absolute;bottom:86px;left:14%;right:14%;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.13),transparent)}
+#bubble{
+  position:absolute;top:96px;left:50%;
+  transform:translate(-50%,6px);
+  padding:8px 14px;border-radius:10px;white-space:nowrap;font-size:12px;color:var(--t1);
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+  opacity:0;pointer-events:none;
+  transition:opacity 220ms var(--ease),transform 220ms var(--ease);
+}
+#bubble.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- 右：表单 ---------- */
+#right{flex:1;padding:52px;display:flex;flex-direction:column;min-width:0}
+#right h1{font-size:25px;line-height:1.25;letter-spacing:.2px}
+#right .sub{margin-top:6px;font-size:12px;color:var(--t2);line-height:1.5}
+#form{margin-top:22px;display:flex;flex-direction:column;flex:1}
+
+.field{position:relative}
+.field + .field{margin-top:10px}
+.field label{display:block;font-size:12px;color:var(--t2);margin-bottom:5px}
+.input-wrap{position:relative;height:32px;border-bottom:1px solid rgba(255,255,255,.16)}
+.input-wrap input{width:100%;height:100%;padding:0 2px;font-size:14px;color:var(--t1);background:transparent}
+.input-wrap input::placeholder{color:var(--t3)}
+.focus-line{
+  position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--accent);
+  transform:scaleX(0);transform-origin:left center;
+  transition:transform 420ms var(--ease);
+}
+.input-wrap.focus .focus-line{transform:scaleX(1)}
+.err{height:15px;line-height:15px;font-size:11px;color:var(--coral);opacity:0;
+  transition:opacity 180ms var(--ease);white-space:nowrap}
+.err.on{opacity:1}
+.caps-note{position:absolute;right:0;bottom:-13px;font-size:10px;color:var(--t3);
+  opacity:0;pointer-events:none;transition:opacity 180ms var(--ease)}
+.caps-note.on{opacity:1}
+.pw-toggle{position:absolute;right:2px;top:1px;font-size:11px;color:var(--t2);padding:4px 2px}
+.pw-toggle:hover{color:var(--t1)}
+.field.pw .input-wrap input{padding-right:44px}
+
+.remember{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12px;color:var(--t2);cursor:pointer;user-select:none}
+.check{width:14px;height:14px;border:1px solid rgba(255,255,255,.28);border-radius:4px;position:relative;transition:border-color 180ms var(--ease),background 180ms var(--ease)}
+.check::after{content:"";position:absolute;left:3px;top:0;width:6px;height:9px;border:solid #141414;border-width:0 2px 2px 0;transform:rotate(45deg) scale(0);transition:transform 180ms var(--ease)}
+.remember.on .check{background:var(--accent);border-color:var(--accent)}
+.remember.on .check::after{transform:rotate(45deg) scale(1)}
+
+.btn{
+  position:relative;height:42px;border-radius:10px;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  transition:transform 180ms var(--ease),opacity 180ms var(--ease),background 180ms var(--ease);
+}
+.btn:active{transform:scale(.96)}
+.btn::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(105deg,transparent 34%,rgba(255,255,255,.32) 50%,transparent 66%);
+  transform:translateX(-120%);opacity:0;
+}
+.btn:hover::after{animation:sweep 700ms var(--ease)}
+@keyframes sweep{0%{transform:translateX(-120%);opacity:0}22%{opacity:1}100%{transform:translateX(120%);opacity:0}}
+
+.btn-primary{margin-top:16px;background:var(--accent);color:#17130E}
+.btn-primary:disabled{opacity:.55;cursor:default}
+.btn-primary:disabled:active{transform:none}
+.btn-ghost{margin-top:12px;border:1px solid rgba(255,255,255,.14);color:var(--t1)}
+.btn-ghost:hover{border-color:rgba(255,255,255,.3)}
+.btn .spinner{width:14px;height:14px;border:2px solid rgba(0,0,0,.25);border-top-color:#17130E;border-radius:50%;
+  animation:spin 800ms var(--ease) infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.divider{margin-top:12px;text-align:center;font-size:11px;color:var(--t3)}
+.footlinks{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding-top:10px}
+.link-row{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--t2)}
+.link-row a,.link-row button{color:var(--t2);transition:color 180ms var(--ease)}
+.link-row a:hover,.link-row button:hover{color:var(--t1)}
+.offline{color:var(--t1)!important;border-bottom:1px solid rgba(228,184,124,.5);padding-bottom:2px}
+
+.form.shake{animation:shake 220ms var(--ease)}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+
+/* ---------- 主界面 / 本地模式 ---------- */
+#app{width:920px;min-height:520px;padding:52px;display:none;flex-direction:column;
+  border-radius:18px;background:linear-gradient(180deg,var(--card-top),var(--card-bot));
+  border:1px solid rgba(255,255,255,.07);box-shadow:0 30px 90px rgba(0,0,0,.55)}
+#app.show{display:flex;animation:enter 550ms var(--ease) both}
+.app-head{display:flex;align-items:center;justify-content:space-between}
+.app-head h1{font-size:24px}
+.app-head .who{font-size:12px;color:var(--t2);margin-top:6px}
+#logout{font-size:12px;color:var(--t2);padding:8px 12px;border:1px solid rgba(255,255,255,.14);border-radius:9px}
+#logout:hover{color:var(--t1);border-color:rgba(255,255,255,.3)}
+.app-grid{margin-top:30px;display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.mod{padding:22px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.02);
+  text-align:left;transition:transform 180ms var(--ease),border-color 180ms var(--ease)}
+.mod:hover{transform:translateY(-2px);border-color:rgba(228,184,124,.4)}
+.mod .ic{width:30px;height:30px;border-radius:8px;background:rgba(228,184,124,.12);display:flex;align-items:center;justify-content:center;color:var(--accent);font-size:14px}
+.mod h3{font-size:15px;font-weight:400;margin-top:14px;color:var(--t1)}
+.mod p{font-size:12px;color:var(--t2);margin-top:6px;line-height:1.6}
+#app-panel{margin-top:18px;padding:16px 18px;border-radius:10px;border:1px solid rgba(255,255,255,.08);
+  font-size:12px;color:var(--t2);line-height:1.7;min-height:48px}
+.local-tag{margin-top:20px;font-size:11px;color:var(--t3)}
+.local-tag b{color:var(--mint);font-weight:400}
+
+/* ---------- 降低动态偏好：关掉动画，功能照常 ---------- */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition-duration:.01ms!important}
+  .float{animation:none}
+  .enter{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<div id="stage">
+  <!-- ============ 登录卡片 ============ -->
+  <div id="card">
+    <section id="left" aria-hidden="true">
+      <div id="bubble"></div>
+      <div id="parallax">
+        <div id="characters">
+          <div class="char"><div class="float"><div class="enter"><div class="jump"><div class="tilt"><div class="body">
+            <div class="eyes"><div class="eye-wrap"><div class="eye"><i class="pupil"></i></div><i class="lid"></i><i class="smile"></i></div><div class="eye-wrap"><div class="eye"><i class="pupil"></i></div><i class="lid"></i><i class="smile"></i></div></div>
+          </div></div></div></div></div></div>
+          <div class="char"><div class="float"><div class="enter"><div class="jump"><div class="tilt"><div class="body">
+            <div class="eyes"><div class="eye-wrap"><div class="eye"><i class="pupil"></i></div><i class="lid"></i><i class="smile"></i></div><div class="eye-wrap"><div class="eye"><i class="pupil"></i></div><i class="lid"></i><i class="smile"></i></div></div>
+          </div></div></div></div></div></div>
+          <div class="char"><div class="float"><div class="enter"><div class="jump"><div class="tilt"><div class="body">
+            <div class="eyes"><div class="eye-wrap"><div class="eye"><i class="pupil"></i></div><i class="lid"></i><i class="smile"></i></div><div class="eye-wrap"><div class="eye"><i class="pupil"></i></div><i class="lid"></i><i class="smile"></i></div></div>
+          </div></div></div></div></div></div>
+          <div class="char"><div class="float"><div class="enter"><div class="jump"><div class="tilt"><div class="body">
+            <div class="eyes"><div class="eye-wrap"><div class="eye"><i class="pupil"></i></div><i class="lid"></i><i class="smile"></i></div><div class="eye-wrap"><div class="eye"><i class="pupil"></i></div><i class="lid"></i><i class="smile"></i></div></div>
+          </div></div></div></div></div></div>
+        </div>
+      </div>
+      <div class="baseline"></div>
+    </section>
+
+    <section id="right">
+      <h1>欢迎回来</h1>
+      <p class="sub">登录以同步你的学习进度 · 也可以直接以本地模式开始</p>
+      <form id="form" novalidate>
+        <div class="field" id="email-field">
+          <label for="email">邮箱</label>
+          <div class="input-wrap" id="email-wrap">
+            <input id="email" type="email" autocomplete="username" placeholder="you@example.com">
+            <div class="focus-line"></div>
+          </div>
+          <div class="err" id="email-err"></div>
+        </div>
+
+        <div class="field pw" id="pw-field">
+          <label for="password">密码</label>
+          <div class="input-wrap" id="pw-wrap">
+            <input id="password" type="password" autocomplete="current-password" placeholder="至少 6 位">
+            <button type="button" class="pw-toggle" id="pw-toggle">显示</button>
+            <div class="focus-line"></div>
+          </div>
+          <div class="err" id="pw-err"></div>
+          <div class="caps-note" id="caps-note">大写锁定已开启</div>
+        </div>
+
+        <div class="remember" id="remember" role="checkbox" tabindex="0" aria-checked="false">
+          <span class="check"></span><span>记住我 30 天</span>
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="submit-btn"><span id="btn-label">登录</span></button>
+        <button type="button" class="btn btn-ghost" id="google-btn">使用 Google 登录</button>
+        <div class="divider">演示账号：任意邮箱 + 密码 123456 即成功</div>
+
+        <div class="footlinks">
+          <div class="link-row"><span>还没有账号？</span><a href="#" id="register-link">注册</a></div>
+          <div class="link-row"><span>不想登录？</span><button type="button" class="offline" id="offline-btn">先不登录，直接开始</button></div>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <!-- ============ 主界面（登录态 / 本地模式） ============ -->
+  <div id="app">
+    <div class="app-head">
+      <div><h1> ExamPack</h1><div class="who" id="who">本地模式 · 所有功能可用</div></div>
+      <button id="logout">退出 / 切换账号</button>
+    </div>
+    <div class="app-grid">
+      <button class="mod" data-mod="导入课件"><div class="ic">↥</div><h3>导入课件</h3><p>解析 PDF，走完六步生成流水线</p></button>
+      <button class="mod" data-mod="卡片管理"><div class="ic">▤</div><h3>卡片管理</h3><p>查看、筛选、编辑与导出卡片</p></button>
+      <button class="mod" data-mod="抽卡自测"><div class="ic">◎</div><h3>抽卡自测</h3><p>按掌握度出题并即时判分</p></button>
+      <button class="mod" data-mod="薄弱队列"><div class="ic">♨</div><h3>薄弱队列</h3><p>按可提取性优先补最弱的卡</p></button>
+    </div>
+    <div id="app-panel">选择一个模块开始。本地功能完全可用，无需登录。</div>
+    <div class="local-tag" id="local-tag">当前为 <b>本地模式</b>，数据只保存在此浏览器。</div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   1. 常量与状态
+   ============================================================ */
+const EMAIL_RE = /^\S+@\S+\.\S+$/;
+const KEY_SESSION = "auth.session";
+const KEY_REMEMBER = "auth.remember";
+const SESSION_DAYS = 30;
+const MAX_FAILS = 5;
+const LOCK_MS = 60000;
+const REQ_DELAY = 900;          // 模拟请求耗时
+const REQ_TIMEOUT = 15000;      // 超时按失败处理
+const SUCCESS_HOLD = 600;       // 成功保持转圈时长
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const $ = (s) => document.querySelector(s);
+const els = {
+  card: $("#card"), form: $("#form"),
+  email: $("#email"), pw: $("#password"),
+  emailWrap: $("#email-wrap"), pwWrap: $("#pw-wrap"),
+  emailErr: $("#email-err"), pwErr: $("#pw-err"),
+  caps: $("#caps-note"), remember: $("#remember"),
+  submit: $("#submit-btn"), btnLabel: $("#btn-label"),
+  togglePw: $("#pw-toggle"), google: $("#google-btn"),
+  register: $("#register-link"), offline: $("#offline-btn"),
+  chars: $("#characters"), parallax: $("#parallax"), bubble: $("#bubble"),
+  app: $("#app"), who: $("#who"), logout: $("#logout"),
+  panel: $("#app-panel"), localTag: $("#local-tag"),
+};
+
+const state = {
+  phase: "idle",              // idle | submitting | fail | success | locked
+  failCounts: Object.create(null),
+  lockUntil: 0,
+  bubbleTimer: 0,
+  lockTimer: 0,
+  peekTimer: 0,
+};
+
+/* ============================================================
+   2. 动效（视差 / 瞳孔 / 浮入 / 浮动 / 眨眼 / 抖动 / 扫光）
+   —— 全部只改 transform 与 opacity，全站单一缓动曲线
+   ============================================================ */
+function fitStage() {
+  const fit = Math.min(1, (innerWidth - 32) / 920, (innerHeight - 32) / 560);
+  document.documentElement.style.setProperty("--fit", fit.toFixed(3));
+}
+
+function initMotion() {
+  fitStage();
+  addEventListener("resize", fitStage);
+  if (REDUCED) return; // 降低动态偏好：不注册指针视差与随机眨眼
+
+  const pupils = Array.from(document.querySelectorAll(".pupil"));
+  const eyes = Array.from(document.querySelectorAll(".eye-wrap"));
+
+  addEventListener("pointermove", (e) => {
+    // 整组视差：横向 ±12px，纵向 ±8px
+    const px = (e.clientX / innerWidth - 0.5) * 2;
+    const py = (e.clientY / innerHeight - 0.5) * 2;
+    els.parallax.style.transform = `translate(${(px * 12).toFixed(2)}px, ${(py * 8).toFixed(2)}px)`;
+
+    // 瞳孔朝鼠标偏移，最多 3.2px
+    for (const p of pupils) {
+      const r = p.parentElement.getBoundingClientRect();
+      const dx = (e.clientX - (r.left + r.width / 2)) / r.width;
+      const dy = (e.clientY - (r.top + r.height / 2)) / r.height;
+      const ox = Math.max(-1, Math.min(1, dx)) * 3.2;
+      const oy = Math.max(-1, Math.min(1, dy)) * 3.2;
+      p.style.transform = `translate(${ox.toFixed(2)}px, ${oy.toFixed(2)}px)`;
+    }
+  });
+
+  scheduleBlink();
+}
+
+function scheduleBlink() {
+  const wait = 2600 + Math.random() * 3400; // 2.6–6 秒
+  setTimeout(() => {
+    if (isIdleLike()) {
+      const eye = eyesRandom();
+      if (eye) {
+        eye.classList.add("blink");
+        setTimeout(() => eye.classList.remove("blink"), 150);
+      }
+    }
+    scheduleBlink();
+  }, wait);
+}
+function eyesRandom() {
+  const list = document.querySelectorAll(".eye-wrap");
+  return list[Math.floor(Math.random() * list.length)] || null;
+}
+function isIdleLike() {
+  return state.phase === "idle" || state.phase === "success";
+}
+
+function shakeForm() {
+  if (REDUCED) return;
+  els.form.classList.remove("shake");
+  void els.form.offsetWidth; // 重置动画，确保只抖一次且可重复触发
+  els.form.classList.add("shake");
+  setTimeout(() => els.form.classList.remove("shake"), 240);
+}
+
+/* ============================================================
+   3. 校验
+   —— 输入中不报错；失焦只校验该项；提交一次报全部
+   ============================================================ */
+function emailError(v) {
+  if (!v.trim()) return "邮箱不能为空";
+  if (!EMAIL_RE.test(v.trim())) return "邮箱格式不对，应形如 name@example.com";
+  return "";
+}
+function pwError(v) {
+  if (!v) return "密码不能为空";
+  if (v.length < 6) return "密码至少 6 位";
+  return "";
+}
+function showErr(el, msg) {
+  el.textContent = msg;
+  el.classList.toggle("on", !!msg);
+}
+function clearFieldError(which) {
+  if (which === "email") showErr(els.emailErr, "");
+  if (which === "pw") showErr(els.pwErr, "");
+}
+function validateField(which) {
+  const msg = which === "email" ? emailError(els.email.value) : pwError(els.pw.value);
+  showErr(which === "email" ? els.emailErr : els.pwErr, msg);
+  return !msg;
+}
+function validateAll() {
+  const e1 = validateField("email");
+  const e2 = validateField("pw");
+  return e1 && e2;
+}
+
+function initValidation() {
+  els.email.addEventListener("input", () => {
+    if (emailError(els.email.value) === "") clearFieldError("email");
+  });
+  els.pw.addEventListener("input", () => {
+    if (pwError(els.pw.value) === "") clearFieldError("pw");
+  });
+  els.email.addEventListener("focus", () => clearFieldError("email"));
+  els.pw.addEventListener("focus", () => clearFieldError("pw"));
+  els.email.addEventListener("blur", () => { if (els.email.value) validateField("email"); });
+  els.pw.addEventListener("blur", () => { if (els.pw.value) validateField("pw"); });
+
+  els.emailWrap.addEventListener("focusin", () => els.emailWrap.classList.add("focus"));
+  els.emailWrap.addEventListener("focusout", () => els.emailWrap.classList.remove("focus"));
+  els.pwWrap.addEventListener("focusin", () => els.pwWrap.classList.add("focus"));
+  els.pwWrap.addEventListener("focusout", () => els.pwWrap.classList.remove("focus"));
+
+  const capsCheck = (e) => {
+    const on = !!(e.getModifierState && e.getModifierState("CapsLock"));
+    els.caps.classList.toggle("on", on); // 大写提醒不算错误
+  };
+  els.pw.addEventListener("keyup", capsCheck);
+  els.pw.addEventListener("keydown", capsCheck);
+  els.pw.addEventListener("blur", () => els.caps.classList.remove("on"));
+}
+
+/* ============================================================
+   4. 角色联动
+   —— 聚焦 / 偷看 / 失败 / 成功 对应角色状态与气泡
+   ============================================================ */
+function setCharState(name) {
+  els.chars.classList.remove("s-email", "s-password", "s-peek", "s-fail", "s-success");
+  if (name) els.chars.classList.add("s-" + name);
+}
+function showBubble(text, ms) {
+  clearTimeout(state.bubbleTimer);
+  els.bubble.textContent = text;
+  els.bubble.classList.add("show");
+  state.bubbleTimer = setTimeout(() => els.bubble.classList.remove("show"), ms || 1600);
+}
+function hideBubble() {
+  clearTimeout(state.bubbleTimer);
+  els.bubble.classList.remove("show");
+}
+
+function initCharacterLinks() {
+  els.email.addEventListener("focus", () => {
+    if (state.phase === "idle") { setCharState("email"); hideBubble(); }
+  });
+  els.pw.addEventListener("focus", () => {
+    if (state.phase === "idle") { setCharState("password"); showBubble("不看，我们捂眼", 1800); }
+  });
+  els.email.addEventListener("blur", () => { if (state.phase === "idle") setCharState(null); });
+  els.pw.addEventListener("blur", () => { if (state.phase === "idle") setCharState(null); });
+
+  els.togglePw.addEventListener("click", () => {
+    const toText = els.pw.type === "password";
+    els.pw.type = toText ? "text" : "password";
+    els.togglePw.textContent = toText ? "隐藏" : "显示";
+    if (state.phase === "idle") {
+      setCharState("peek");
+      showBubble("偷看一秒…", 1200);
+      clearTimeout(state.peekTimer);
+      state.peekTimer = setTimeout(() => setCharState(document.activeElement === els.pw ? "password" : null), 900);
+    }
+    els.pw.focus();
+  });
+}
+
+/* ============================================================
+   5. 存储
+   —— 只存 {email, 过期时间}，绝不存明文密码
+   ============================================================ */
+function readRemember() {
+  try { return localStorage.getItem(KEY_REMEMBER) === "1"; }
+  catch (_) { return false; }
+}
+function writeRemember(on) {
+  try { localStorage.setItem(KEY_REMEMBER, on ? "1" : "0"); } catch (_) {}
+}
+function saveSession(email) {
+  const data = { email: email, expires: Date.now() + SESSION_DAYS * 86400000 };
+  try { localStorage.setItem(KEY_SESSION, JSON.stringify(data)); } catch (_) {}
+}
+function readValidSession() {
+  try {
+    const raw = localStorage.getItem(KEY_SESSION);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (data && data.expires > Date.now() && data.email) return data;
+    localStorage.removeItem(KEY_SESSION);
+  } catch (_) { try { localStorage.removeItem(KEY_SESSION); } catch (__) {} }
+  return null;
+}
+function clearSession() {
+  try { localStorage.removeItem(KEY_SESSION); } catch (_) {}
+}
+function initStorage() {
+  const remembered = readRemember();
+  els.remember.classList.toggle("on", remembered);
+  els.remember.setAttribute("aria-checked", String(remembered));
+  if (remembered && els.email) {
+    // 勾选框状态本身被记住；邮箱可回填，密码永不落盘
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY_SESSION) || "null");
+      if (s && s.email) els.email.value = s.email;
+    } catch (_) {}
+  }
+}
+function toggleRemember() {
+  const on = !els.remember.classList.contains("on");
+  els.remember.classList.toggle("on", on);
+  els.remember.setAttribute("aria-checked", String(on));
+  writeRemember(on);
+}
+
+/* ============================================================
+   6. 提交状态机
+   —— idle / submitting / fail / success / locked
+   ============================================================ */
+function setPhase(p) {
+  state.phase = p;
+  els.submit.disabled = (p === "submitting" || p === "success" || p === "locked");
+  els.submit.classList.toggle("busy", p === "submitting" || p === "success");
+  if (p === "submitting" || p === "success") {
+    els.btnLabel.innerHTML = '<span class="spinner"></span>';
+  } else if (p === "locked") {
+    updateLockLabel();
+  } else {
+    els.btnLabel.textContent = "登录";
+  }
+}
+function updateLockLabel() {
+  const left = Math.max(0, Math.ceil((state.lockUntil - Date.now()) / 1000));
+  els.btnLabel.textContent = `已锁定 ${left}s`;
+}
+function failLogin(email, msg) {
+  setPhase("fail");
+  showErr(els.pwErr, msg || "邮箱或密码不对");
+  setCharState("fail");
+  showBubble("看不见…", 1200);
+  shakeForm();
+
+  const n = (state.failCounts[email] || 0) + 1;
+  state.failCounts[email] = n;
+  if (n >= MAX_FAILS) {
+    state.lockUntil = Date.now() + LOCK_MS;
+    state.failCounts[email] = 0;
+    startLock();
+  }
+  setTimeout(() => {
+    els.pw.focus();
+    els.pw.select();          // 失败保留内容并整段选中密码，方便重输
+  }, REDUCED ? 0 : 230);
+}
+function startLock() {
+  clearInterval(state.lockTimer);
+  setPhase("locked");
+  updateLockLabel();
+  state.lockTimer = setInterval(() => {
+    if (Date.now() >= state.lockUntil) {
+      clearInterval(state.lockTimer);
+      state.lockUntil = 0;
+      setPhase("idle");
+      hideBubble();
+    } else updateLockLabel();
+  }, 250);
+}
+function fakeRequest() {
+  // 密码 123456 成功；其余失败；15 秒超时按失败处理；统一不区分账号
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (r) => { if (done) return; done = true; clearTimeout(guard); resolve(r); };
+    const timer = setTimeout(() => finish({ ok: els.pw.value === "123456" }), REQ_DELAY);
+    const guard = setTimeout(() => { clearTimeout(timer); finish({ ok: false, timeout: true }); }, REQ_TIMEOUT);
+  });
+}
+async function submitLogin() {
+  // 仅空闲与失败态可发起提交；提交中/成功/锁定态一律忽略，避免重复点击或回车触发两次
+  if (state.phase !== "idle" && state.phase !== "fail") return;
+  if (Date.now() < state.lockUntil) return;
+  if (!validateAll()) return;         // 提交时一次报全部
+
+  const email = els.email.value.trim();
+  setPhase("submitting");
+  hideBubble();
+  setCharState(null);
+
+  const res = await fakeRequest();
+  if (!res.ok) {
+    failLogin(email, "邮箱或密码不对");
+    return;
+  }
+
+  // 成功：保持转圈 → 笑眼跳两下 → 卡片淡出缩到 98% → 进主界面
+  setPhase("success");
+  state.failCounts[email] = 0;
+  if (els.remember.classList.contains("on")) saveSession(email);
+  setCharState("success");
+  showBubble("欢迎回来", 1400);
+
+  setTimeout(() => {
+    els.card.classList.add("dismiss");
+    setTimeout(() => enterApp(email), REDUCED ? 0 : 420);
+  }, REDUCED ? 0 : SUCCESS_HOLD);
+}
+
+function initSubmit() {
+  // form 的 submit 同时承接回车与点击，天然避免触发两次
+  els.form.addEventListener("submit", (e) => { e.preventDefault(); submitLogin(); });
+  els.remember.addEventListener("click", toggleRemember);
+  els.remember.addEventListener("keydown", (e) => {
+    if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggleRemember(); }
+  });
+  els.google.addEventListener("click", () => showBubble("演示版：Google 登录未接入", 1800));
+  els.register.addEventListener("click", (e) => { e.preventDefault(); showBubble("演示版：注册未开放，可直接本地开始", 2200); });
+}
+
+/* ============================================================
+   7. 离线入口
+   —— 本地模式为一等公民，任何功能都不拦截
+   ============================================================ */
+function enterApp(email) {
+  els.card.style.display = "none";
+  els.app.classList.add("show");
+  if (email) {
+    els.who.textContent = "已登录 · " + email;
+    els.localTag.innerHTML = "登录态已保存 30 天，全部本地功能照常可用。";
+  } else {
+    els.who.textContent = "本地模式 · 所有功能可用";
+    els.localTag.innerHTML = "当前为 <b>本地模式</b>，数据只保存在此浏览器。";
+  }
+}
+function exitApp() {
+  els.app.classList.remove("show");
+  els.card.style.display = "flex";
+  els.card.classList.remove("dismiss");
+  els.email.value = ""; els.pw.value = "";
+  clearFieldError("email"); clearFieldError("pw");
+  setPhase("idle"); setCharState(null); hideBubble();
+}
+function initOffline() {
+  els.offline.addEventListener("click", () => enterApp(null));
+  els.logout.addEventListener("click", () => { clearSession(); exitApp(); });
+  document.querySelectorAll(".mod").forEach((m) => {
+    m.addEventListener("click", () => {
+      els.panel.textContent = "「" + m.dataset.mod + "」已在本地模式打开：无需登录，功能完整可用。";
+    });
+  });
+}
+
+/* ============================================================
+   启动
+   ============================================================ */
+function init() {
+  initStorage();
+  initMotion();
+  initValidation();
+  initCharacterLinks();
+  initSubmit();
+  initOffline();
+  setPhase("idle");
+  // 启动先读登录态：未过期直接进入主界面，不显示登录页
+  const session = readValidSession();
+  if (session) enterApp(session.email);
+}
+init();
+</script>
+</body>
+</html>
